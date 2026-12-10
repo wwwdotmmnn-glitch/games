@@ -81,7 +81,6 @@ body{background:#3b1a78;color:#ffd75e}
   <div class="bar"><button class="btn ghost sm" id="lg" aria-label="Language">NL</button></div>
   <h1 id="wt"></h1>
   <p class="sub" id="ws"></p>
-  <p class="sub" id="live" style="margin:0;font-weight:700;color:var(--acc);display:none"></p>
   <div class="card"><button class="btn game" id="g1"><span class="ico">🕵️</span><h2 id="n1"></h2><p id="d1"></p></button></div>
   <div class="card"><button class="btn game" id="g2"><span class="ico">😉</span><h2 id="n2"></h2><p id="d2"></p></button></div>
   <div class="card"><button class="btn game" id="g3"><span class="ico">🎂</span><h2 id="n3"></h2><p id="d3"></p></button></div>
@@ -485,11 +484,10 @@ function drawLive(){
   el.textContent="\u{1F7E2} "+(L==="nl"?"Nu online: ":"\u0645\u062a\u0635\u0644 \u0627\u0644\u0622\u0646: ")+LIVE.total+(parts.length?"  \u00b7  "+parts.join("   "):"");
   el.style.display="";
 }
-function pollLive(){return rpc("presence_get").then(function(o){LIVE=o&&typeof o.total==="number"?o:null;drawLive()}).catch(function(){})}
+function pollLive(){if(typeof PW==="undefined"||!PW)return Promise.resolve();return rpc("presence_get",{p:PW}).then(function(o){LIVE=o&&typeof o.total==="number"?o:null;drawLive()}).catch(function(){})}
 setInterval(pingLive,25000);
-setInterval(function(){if(!cur&&document.visibilityState!=="hidden")pollLive()},15000);
-document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"){pingLive();if(!cur)pollLive()}});
-pingLive();pollLive();
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"){pingLive()}});
+pingLive();
 function lockChannel(){}
 function pushLocks(){}
 function tellFrames(){
@@ -533,7 +531,7 @@ function show(id){
 function openGame(id){
   Promise.race([loadLocks(),new Promise(function(r){setTimeout(r,2500)})]).then(function(){show(id)});
 }
-function goHome(){cur=null;$("play").classList.remove("on");$("home").style.display="";draw();sync();tellFrames();pingLive();pollLive()}
+function goHome(){cur=null;$("play").classList.remove("on");$("home").style.display="";draw();sync();tellFrames();pingLive()}
 $("g1").onclick=function(){openGame("g1")};
 $("g2").onclick=function(){openGame("g2")};
 $("g3").onclick=function(){openGame("g3")};
