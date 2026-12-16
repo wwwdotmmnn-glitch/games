@@ -917,4 +917,29 @@ $("adm").addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.id=
 draw();
 if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){try{navigator.serviceWorker.register("sw.js").catch(function(){})}catch(e){}}
 </script>
+<script>
+/* اسم اللاعب يصل موقع مالك الرئيسي ليظهر في قائمة محادثات mkk Ai، دون أي حقل إضافي */
+(function(){
+  var last=null;
+  function clean(v){v=String(v||"").replace(/[\u0000-\u001f\u007f]/g," ").replace(/\s+/g," ").trim().slice(0,40);return v||null}
+  function fromJson(raw){try{var o=JSON.parse(raw||"null");return o&&o.name}catch(e){return null}}
+  function currentName(){
+    try{
+      return clean(localStorage.getItem("bs_name"))
+        || clean(fromJson(localStorage.getItem("gm")))
+        || clean(fromJson(sessionStorage.getItem("bs_sess")))
+        || clean(fromJson(sessionStorage.getItem("qz_sess")))
+        || clean(fromJson(sessionStorage.getItem("cf_sess")));
+    }catch(e){return null}
+  }
+  function send(){
+    var n=currentName();
+    if(n===last)return; last=n;
+    try{window.parent.postMessage({type:"mkk-player-name",name:n},"https://mkk-hub.vercel.app")}catch(e){}
+  }
+  send();
+  window.addEventListener("storage",send);
+  setInterval(send,2000);
+})();
+</script>
 </body></html>
