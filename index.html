@@ -39,7 +39,8 @@ h2,h3{font-family:var(--f-display);font-weight:400;margin:0}
 #play{display:none;position:fixed;inset:0;flex-direction:column;background:var(--bg)}
 #play.on{display:flex}
 #top{display:flex;align-items:center;gap:8px;padding:max(6px,env(safe-area-inset-top,0px)) 10px 6px;background:var(--card);border-bottom:1px solid var(--line)}
-#top b{font-family:var(--f-display);font-weight:400;font-size:18px;color:var(--acc)}
+#top b{font-family:var(--f-display);font-weight:400;font-size:18px;color:var(--acc);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#exitroom{flex:none;background:var(--hot);color:var(--hot-ink);border:0;font-weight:800}
 #frames{flex:1;position:relative}
 #frames iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:var(--bg)}
 #frames iframe.on{display:block}
@@ -88,7 +89,7 @@ body{background:#3b1a78;color:#ffd75e}
   <p class="sign" id="sg"></p>
 </div>
 <div id="play">
-  <div id="top"><button class="btn ghost sm" id="back"></button><b id="gt"></b></div>
+  <div id="top"><button class="btn ghost sm" id="back"></button><b id="gt"></b><button class="btn sm" id="exitroom" type="button"></button></div>
   <div id="frames"><div id="lockbox"><div class="card"><div class="ico">🔒</div><h2 id="lkt"></h2></div></div></div>
 </div>
 <div id="adm"></div>
@@ -399,8 +400,8 @@ var SB_URL="https://fkvnhdvhytijboqesabd.supabase.co",SB_KEY="sb_publishable_bCi
 var ON=!!(SB_URL&&SB_KEY);
 var GN={g1:{ar:"برا السالفة",nl:"Buitenstaander"},g2:{ar:"الغمزة الخفية",nl:"De Geheime Knipoog"},g3:{ar:"كم تعرفني؟",nl:"Hoe goed ken je mij?"},g4:{ar:"اعترافات مجهولة",nl:"Anonieme bekentenissen"}};
 var TXT={
-  ar:{wt:"أهلاً وسهلاً بكم في ألعاب مالك الخياط",ws:"اختر اللعبة",d1:"من هو الدخيل بينكم؟",d2:"لعبة الأدوار السرية",d3:"من يعرف صاحب المناسبة أكثر؟",d4:"خمّنوا من كتب الاعتراف",back:"← الرئيسية",lg:"NL",sg:"مع تحيات مالك الخياط",lk:"اللعبة مقفلة من قبل مالك الخياط"},
-  nl:{wt:"Welkom bij de spellen van Malek Alkhyat",ws:"Kies een spel",d1:"Wie is de buitenstaander?",d2:"Het spel van de geheime rollen",d3:"Wie kent de jarige het best?",d4:"Raad wie de bekentenis schreef",back:"← Start",lg:"عربي",sg:"Met groeten van Malek Alkhyat",lk:"Het spel is gesloten door Malek Alkhyat"}
+  ar:{wt:"أهلاً وسهلاً بكم في ألعاب مالك الخياط",ws:"اختر اللعبة",d1:"من هو الدخيل بينكم؟",d2:"لعبة الأدوار السرية",d3:"من يعرف صاحب المناسبة أكثر؟",d4:"خمّنوا من كتب الاعتراف",back:"← الرئيسية",exitroom:"🚪 خروج من الغرفة",lg:"NL",sg:"مع تحيات مالك الخياط",lk:"اللعبة مقفلة من قبل مالك الخياط"},
+  nl:{wt:"Welkom bij de spellen van Malek Alkhyat",ws:"Kies een spel",d1:"Wie is de buitenstaander?",d2:"Het spel van de geheime rollen",d3:"Wie kent de jarige het best?",d4:"Raad wie de bekentenis schreef",back:"← Start",exitroom:"🚪 Kamer verlaten",lg:"عربي",sg:"Met groeten van Malek Alkhyat",lk:"Het spel is gesloten door Malek Alkhyat"}
 };
 var AT={
   ar:{title:"لوحة التحكم",look:"شكل شاشة الفئات",looknote:"اختيار خاص بك كمالك، يظهر هنا فقط. يُطبَّق على شاشة اختيار الفئات في «برا السالفة» عند فتح اللعبة.",lookmodern:"الشكل الحديث",lookclassic:"الشكل السابق",lookerr:"طُبّق على جهازك فقط ولم يُحفظ على الخادم — شغّل ملف extras_v7.sql في Supabase ثم أعد المحاولة.",pulse:"لون نبض المجموعات المتوفرة",pulsenote:"اختيار خاص بك كمالك، يظهر هنا فقط. يُطبَّق على المجموعات النابضة في «الانضمام إلى مجموعة» عند جميع اللاعبين.",pulseerr:"طُبّق على جهازك فقط ولم يُحفظ على الخادم — شغّل ملف extras_v8.sql في Supabase ثم أعد المحاولة.",theme:"ألوان الموقع",themenote:"اضغط على لون ليُطبَّق فوراً على الصفحة الرئيسية وكل الألعاب، ويراه اللاعبون عند فتح الموقع.",themecustom:"لون مخصّص",thbg:"الخلفية",thacc:"التمييز (الأزرار)",think:"النص",thapply:"تطبيق اللون المخصّص",themeerr:"طُبّق على جهازك فقط ولم يُحفظ على الخادم — شغّل ملف extras_v5.sql في Supabase ثم أعد المحاولة.",pw:"كلمة السر",login:"دخول",bad:"كلمة السر خاطئة",net:"تعذّر الاتصال",off:"غير مفعّلة: لم يُضف رابط Supabase والمفتاح في الملف.",close:"إغلاق",locks:"قفل الألعاب",locked:"مقفلة",open:"مفتوحة",lock:"قفل",unlock:"فتح",lockall:"قفل الكل",unlockall:"فتح الكل",report:"تقرير اللاعبين",clear:"مسح البيانات",sure:"مسح كل بيانات اللاعبين؟",name:"الاسم",game:"اللعبة",time:"الوقت",all:"الكل",none:"لا توجد بيانات",count:"عدد السجلات",qreport:"تقرير كم تعرفني",qclear:"مسح تقارير كم تعرفني",qsure:"مسح كل تقارير لعبة كم تعرفني؟",qhost:"المنظّم",qtitle:"المناسبة",qwinner:"الفائز",pen:"العقوبات",preview:"معاينة",bc:"رسالة فورية لكل الشاشات",bcon:"النص العربي",bcnl:"النص الهولندي",bcmin:"المدة (دقائق)",bcsend:"إرسال الآن",bcstop:"إيقاف الرسالة",bcactive:"رسالة فعّالة الآن",bcnone:"لا توجد رسالة حالياً",bcdismiss:"إخفاء",limits:"حدّ اللاعبين لكل لعبة",limitsave:"حفظ الحدود",limitnote:"الحد في «الغمزة الخفية» يبقى 30 داخل قاعدة البيانات مهما غيّرته هنا.",backup:"نسخة احتياطية",backupdl:"تنزيل نسخة احتياطية (JSON)",penmin:"النسبة التي تحتها تبدأ العقوبات (%)",pensave:"حفظ العقوبات",penhint:"عقوبة في كل سطر. للغتين اكتب: العربي | Nederlands. اترك القائمة فارغة لاستخدام الجاهزة.",lv1:"خفيفة",lv2:"متوسطة",lv3:"قوية",lv4:"الأقصى",cf:"تقرير الاعترافات",cfclear:"مسح كل تقارير الاعترافات",cfdel:"حذف",cfsure:"مسح هذا التقرير؟",cfmode:"الوضع",rooms:"الغرف المحفوظة",rlabel:"اسم أو وصف الغرفة (مثل: غرفة هناء)",rnew:"إنشاء غرفة محفوظة",rnone:"لا توجد غرف محفوظة بعد.",rqn:"سؤال",rupd:"آخر حفظ",rnever:"لم تُحفظ بعد",rview:"عرض",rhide:"إخفاء",redit:"تعديل",rdel:"حذف",rsure:"حذف هذه الغرفة؟",rcopy:"نسخ الكود",rcopied:"تم النسخ",rerr:"تعذّر تحميل الغرف. شغّل أمر SQL الجديد.",rempty:"لا توجد أسئلة",gift:"رسالة الإهداء",gon:"إظهار الرسالة في اللعبة",gar:"النص العربي",gnl:"النص الهولندي",gsave:"حفظ الرسالة",gsaved:"تم الحفظ ✓",qdet:"التفاصيل",qcode:"الكود",qplayersl:"اللاعبون",qnoans:"لم تُسجَّل إجابات",qplayers:"عدد اللاعبين",reports:"تقارير الألعاب",refresh:"تحديث التقارير",host:"منشئ الغرفة",winner:"الفائز",players:"المشاركون",details:"التفاصيل",legacy:"سجل دخول قديم — لا نتائج محفوظة",unknownhost:"غير معروف",sqlneed:"تقارير برا السالفة والغمزة المفصّلة تحتاج تشغيل extras_v9.sql في Supabase مرة واحدة.",sessions:"لعبة",round:"الجولة",word:"الكلمة السرية",outsider:"الدخيل",answers:"ردود اللاعبين",questions:"الأسئلة"},
@@ -525,7 +526,7 @@ function draw(){
   h.lang=L;h.dir=L==="ar"?"rtl":"ltr";
   ["wt","ws","d1","d2","d3","d4","sg"].forEach(function(k){$(k).textContent=t[k]});
   $("n1").textContent=GN.g1[L];$("n2").textContent=GN.g2[L];$("n3").textContent=GN.g3[L];$("n4").textContent=GN.g4[L];
-  $("lg").textContent=t.lg;$("back").textContent=t.back;$("lkt").textContent=t.lk;
+  $("lg").textContent=t.lg;$("back").textContent=t.back;$("exitroom").textContent=t.exitroom;$("lkt").textContent=t.lk;
   $("gt").textContent=cur?GN[cur][L]:"";
   document.title=L==="ar"?"ألعاب مالك الخياط":"Spellen van Malek Alkhyat";
 }
@@ -549,11 +550,20 @@ function openGame(id){
   Promise.race([loadLocks(),new Promise(function(r){setTimeout(r,2500)})]).then(function(){show(id)});
 }
 function goHome(){cur=null;$("play").classList.remove("on");$("home").style.display="";draw();sync();tellFrames();pingLive()}
+/* زر خروج ظاهر دائماً في الشريط العلوي: يعمل حتى لو علّقت اللعبة أو الاتصال أو انتظار المنظّم */
+function exitRoom(){
+  var id=cur;
+  ["bs_sess","qz_sess","qz_host","cf_sess","cf_host"].forEach(function(k){try{sessionStorage.removeItem(k)}catch(e){}try{localStorage.removeItem(k)}catch(e){}});
+  try{localStorage.removeItem("gc")}catch(e){}
+  if(id){var fr=$("f_"+id);if(fr&&fr.parentNode)fr.parentNode.removeChild(fr);delete opened[id]}
+  goHome();
+}
 $("g1").onclick=function(){openGame("g1")};
 $("g2").onclick=function(){openGame("g2")};
 $("g3").onclick=function(){openGame("g3")};
 $("g4").onclick=function(){openGame("g4")};
 $("back").onclick=goHome;
+$("exitroom").onclick=exitRoom;
 
 /* ---------- language button: tap = switch, long press = hidden control panel ---------- */
 var lt=null,lp=false,lgb=$("lg");
