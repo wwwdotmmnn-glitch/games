@@ -482,6 +482,23 @@ function syncTheme(){return rpc("theme_get").then(function(o){if(o&&o.id)MKTHEME
 function syncLook(){return rpc("cfg_get",{p_k:"catlook"}).then(function(o){if(o==="classic"||o==="modern"){try{localStorage.setItem("mk_look",o)}catch(e){}}}).catch(function(){})}
 function syncPulse(){return rpc("cfg_get",{p_k:"joinpulse"}).then(function(o){if(pulseColor(o).id===o){try{localStorage.setItem("mk_pulse",o)}catch(e){}MKTHEME.apply()}}).catch(function(){})}
 syncTheme();syncLook();syncPulse();
+function showBirthday(text){
+  text=String(text||"").trim().slice(0,120);if(!text||document.getElementById("mkBirthday"))return;
+  var d=document.createElement("div");d.id="mkBirthday";
+  d.style.cssText="position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;pointer-events:none;background:rgba(10,5,35,.55);animation:mkBdayFlash .7s ease-in-out 7 alternate";
+  var st=document.createElement("style");st.textContent="@keyframes mkBdayFlash{from{background:rgba(10,5,35,.35)}to{background:rgba(255,190,40,.55)}}@keyframes mkBdayPop{0%{transform:scale(.7)}60%{transform:scale(1.08)}100%{transform:scale(1)}}@keyframes mkFw{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}";
+  var h=document.createElement("div");h.textContent="\u{1F386} "+text+" \u{1F386}";
+  h.style.cssText="position:relative;z-index:2;font:900 clamp(34px,9vw,76px)/1.25 system-ui,sans-serif;color:#fff;text-shadow:0 3px 18px #7b2ff7,0 0 42px #ffb703;animation:mkBdayPop .8s ease both;word-break:break-word";
+  d.appendChild(st);d.appendChild(h);
+  var colors=["#ffd60a","#ff4d6d","#4cc9f0","#80ed99","#c77dff","#ff9e00"];
+  for(var b=0;b<7;b++){var cx=12+Math.random()*76,cy=14+Math.random()*55;
+    for(var i=0;i<18;i++){var sp=document.createElement("span");var ang=(i/18)*Math.PI*2,dist=70+Math.random()*90;
+      sp.style.cssText="position:absolute;left:"+cx+"%;top:"+cy+"%;width:8px;height:8px;border-radius:50%;background:"+colors[(b+i)%colors.length]+";--dx:"+Math.round(Math.cos(ang)*dist)+"px;--dy:"+Math.round(Math.sin(ang)*dist)+"px;animation:mkFw "+(1+Math.random()*.8)+"s ease-out "+(b*.55)+"s both";
+      d.appendChild(sp)}}
+  document.body.appendChild(d);
+  setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d)},5000);
+}
+rpc("cfg_get",{p_k:"birthday"}).then(function(o){if(typeof o==="string"&&o.trim())showBirthday(o)}).catch(function(){});
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"){syncTheme();syncLook();syncPulse()}});
 function rpc(fn,body){
   var ctl=typeof AbortController!=="undefined"?new AbortController():null;
@@ -820,7 +837,7 @@ function panel(){
     h+='<div class="row"><span>'+esc(GN[g][L])+' — <b>'+esc(l?A("locked"):A("open"))+'</b>'+(LIVE&&LIVE[g]>0?' \u00b7 \u{1F7E2} '+LIVE[g]:'')+'</span><button class="btn ghost sm" data-act="preview" data-g="'+g+'">'+esc(A("preview"))+'</button><button class="btn sm'+(l?'':' ghost')+'" data-act="lock" data-g="'+g+'" data-v="'+(l?0:1)+'">'+esc(l?A("unlock"):A("lock"))+'</button></div>';
   });
   h+='<div class="row"><button class="btn sm" data-act="lockall" data-v="1">'+esc(A("lockall"))+'</button><button class="btn ghost sm" data-act="lockall" data-v="0">'+esc(A("unlockall"))+'</button></div></div>';
-  h+=rulesAdmBox()+giftBox()+penBox()+roomsBox()+bcBox()+limitsBox()+themeBox()+lookBox()+backupBox();
+  h+=birthdayBox()+rulesAdmBox()+giftBox()+penBox()+roomsBox()+bcBox()+limitsBox()+themeBox()+lookBox()+backupBox();
   h+=reportsBox();
   h+='<button class="btn ghost" data-act="clear">'+esc(A("clear"))+'</button><button class="btn ghost" data-act="close">'+esc(A("close"))+'</button>';
   admShow(h);
@@ -929,6 +946,25 @@ function savePulse(v){
     setTimeout(function(){ADM.pulmsg=0;if($("adm").classList.contains("on"))panel()},2500);
   });
 }
+function birthdayBox(){
+  var hd='<div class="card"><button class="sec-h" data-act="sec" data-g="birthday"><h3>'+esc(LT("جملة عيد الميلاد عند فتح الألعاب","Verjaardagszin bij openen"))+'</h3><span>'+(ADM.open.birthday?'\u25b2':'\u25bc')+'</span></button>';
+  if(!ADM.open.birthday)return hd+'</div>';
+  var h=hd+'<p class="note">'+esc(LT("جملة واحدة لكل اللاعبين، تومض مع ألعاب نارية 5 ثوانٍ عند فتح قائمة الألعاب. اتركها فارغة لإيقافها.","Eén zin voor iedereen, 5 seconden met vuurwerk bij het openen. Leeg = uit."))+'</p>';
+  h+='<label>'+esc(LT("الجملة","Zin"))+'<input id="bdaytext" maxlength="120" dir="auto" value="'+esc(ADM.birthday||"")+'" placeholder="Happy Birthday ..."></label>';
+  h+='<button class="btn" data-act="bdaysave">'+esc(LT("حفظ","Opslaan"))+'</button>';
+  if(ADM.bdaymsg)h+='<p class="okm">'+esc(A("gsaved"))+'</p>';
+  if(ADM.bdayerr)h+='<p class="err">'+esc(LT("تعذّر الحفظ. شغّل extras_v10.sql في Supabase الألعاب مرة واحدة ثم حاول.","Opslaan mislukt. Voer extras_v10.sql één keer uit in de games-Supabase."))+'</p>';
+  return h+'</div>';
+}
+function loadBirthday(){return rpc("cfg_get",{p_k:"birthday"}).then(function(o){ADM.birthday=typeof o==="string"?o:""}).catch(function(){ADM.birthday=""})}
+function saveBirthday(){
+  var v=String(($("bdaytext")||{}).value||"").trim().slice(0,120);
+  ADM.birthday=v;ADM.bdaymsg=0;ADM.bdayerr=0;panel();
+  return rpc("adm_cfg_set",{p:PW,p_k:"birthday",p_v:v}).then(function(){ADM.bdaymsg=1}).catch(function(){ADM.bdayerr=1}).then(function(){
+    if($("adm").classList.contains("on"))panel();
+    setTimeout(function(){ADM.bdaymsg=0;if($("adm").classList.contains("on"))panel()},2500);
+  });
+}
 function limitsBox(){
   var lim=ADM.limits||{g1:30,g2:30,g3:30,g4:30};
   var hd='<div class="card"><button class="sec-h" data-act="sec" data-g="limits"><h3>'+esc(A("limits"))+'</h3><span>'+(ADM.open.limits?'\u25b2':'\u25bc')+'</span></button>';
@@ -963,7 +999,7 @@ $("adm").addEventListener("click",function(e){
     var pw=($("apw")||{}).value||"";if(!pw)return;
     rpc("chk",{p:pw}).then(function(ok){
       if(ok!==true){askPw("bad");return}
-      PW=pw;lockChannel();return refreshLocks().then(loadRules).then(loadRooms).then(loadGift).then(loadPen).then(loadCf).then(loadBc).then(loadLimits).then(loadTheme).then(loadLook).then(loadPulse).then(pollLive).then(panel);
+      PW=pw;lockChannel();return refreshLocks().then(loadRules).then(loadRooms).then(loadGift).then(loadPen).then(loadCf).then(loadBc).then(loadLimits).then(loadTheme).then(loadLook).then(loadPulse).then(loadBirthday).then(pollLive).then(panel);
     }).catch(function(){askPw("net")});
   }else if(a==="lock"){setLock(g,v).then(refreshLocks).then(panel).catch(function(){})}
   else if(a==="lockall"){setLock("g1",v).then(function(){return setLock("g2",v)}).then(function(){return setLock("g3",v)}).then(function(){return setLock("g4",v)}).then(refreshLocks).then(panel).catch(function(){})}
@@ -1025,6 +1061,7 @@ $("adm").addEventListener("click",function(e){
   }
   else if(a==="lookpick"){saveLook(b.getAttribute("data-t"))}
   else if(a==="pulsepick"){savePulse(b.getAttribute("data-t"))}
+  else if(a==="bdaysave"){saveBirthday()}
   else if(a==="bcsend"){
     var mins=Math.min(120,Math.max(1,+$("bcmins").value||5));
     var bv={on:true,ar:$("bcar").value.slice(0,300),nl:$("bcnl").value.slice(0,300),until:Date.now()+mins*60000};
