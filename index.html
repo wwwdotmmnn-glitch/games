@@ -808,16 +808,35 @@ function loadUsers(){
     .then(function(o){ADM.users=(o&&o.users)||[];ADM.usersErr=false})
     .catch(function(){ADM.users=[];ADM.usersErr=true});
 }
+function userDetail(u){
+  var hist=(u.history&&u.history.length)?u.history.slice():[{name:u.name,at:u.first_seen}];
+  var cur=u.name||LT("شخص بلا اسم","Persoon zonder naam");
+  var prev=hist.filter(function(h){return h&&h.name&&String(h.name).toLowerCase()!==String(cur).toLowerCase()}).reverse();
+  var h='<div class="room"><div>'+esc(LT("الاسم الحالي","Huidige naam"))+': <b>'+esc(cur)+'</b></div>';
+  h+='<div class="note">'+esc(LT("الأسماء السابقة","Vorige namen"))+':</div>';
+  h+=prev.length?prev.map(function(x){return '<div>'+esc(x.name)+(x.at?' <span class="note">'+esc(fmt(x.at))+'</span>':'')+'</div>'}).join(""):'<p class="note">'+esc(LT("لا أسماء سابقة مسجلة لهذا الجهاز.","Geen vorige namen."))+'</p>';
+  return h+'</div>';
+}
+function usersList(list,src){
+  if(!list.length)return '<p class="note">'+esc(LT("لا أحد هنا الآن.","Niemand hier."))+'</p>';
+  return list.map(function(u){
+    var open=ADM.userOpen===u.id;
+    var h='<div class="row"><button class="sec-h" style="flex:1" data-act="userdetail" data-c="'+esc(u.id)+'"><span>'+(u.online?'\u{1F7E2} ':'')+esc(u.name||LT("شخص بلا اسم","Persoon zonder naam"))+' · '+esc(u.installed?LT("📲 مثبّت التطبيق","📲 App"):LT("🌐 متصفح","🌐 Browser"))+' · '+esc(src[u.last_source]||u.last_source||"")+' · '+esc(fmt(u.online?u.last_ping:u.last_seen))+'</span><span>'+(open?'▲':'▼')+'</span></button></div>';
+    if(open)h+=userDetail(u);
+    return h;
+  }).join("");
+}
 function usersBox(){
   var hd='<div class="card"><button class="sec-h" data-act="sec" data-g="users"><h3>'+esc(LT("المستخدمون","Gebruikers"))+'</h3><span>'+(ADM.open.users?'▲':'▼')+'</span></button>';
   if(!ADM.open.users)return hd+'</div>';
-  var h=hd+'<p class="note">'+esc(LT("كل اسم محفوظ دخل الواجهة أو الألعاب أو الذكاء الاصطناعي. يظهر الاسم عند دخوله القادم، والماضي قبل اليوم لا يُسترجع.","Elke opgeslagen naam die de startpagina, spellen of AI binnenkwam."))+'</p><button class="btn" data-act="users">'+esc(LT("تحديث المستخدمين","Gebruikers vernieuwen"))+'</button>';
+  var h=hd+'<p class="note">'+esc(LT("اضغط سطر أي شخص لرؤية اسمه الحالي وجميع أسمائه السابقة على جهازه. الأسماء المحفوظة من قبل محفوظة ومدمجة.","Tik op een persoon voor huidige en vorige namen."))+'</p><button class="btn" data-act="users">'+esc(LT("تحديث المستخدمين","Gebruikers vernieuwen"))+'</button>';
   if(ADM.usersErr)return h+'<p class="err">'+esc(LT("تعذّر جلب المستخدمين الآن.","Gebruikers ophalen mislukt."))+'</p></div>';
   if(!ADM.users)return h+'<p class="note">…</p></div>';
-  if(!ADM.users.length)return h+'<p class="note">'+esc(LT("لا مستخدمين بعد. سيظهر كل اسم عند دخوله القادم.","Nog geen gebruikers."))+'</p></div>';
   var src={hub:LT("الواجهة الرئيسية","Startpagina"),games:LT("الألعاب","Spellen"),ai:LT("الذكاء الاصطناعي","AI"),install:LT("تثبيت التطبيق","App installeren")};
-  h+='<div class="note">'+esc(LT("العدد","Aantal"))+': <b>'+ADM.users.length+'</b></div><div class="scroll"><table class="tbl"><tr><th>'+esc(LT("الاسم","Naam"))+'</th><th>'+esc(LT("التطبيق","App"))+'</th><th>'+esc(LT("آخر دخول","Laatst"))+'</th><th>'+esc(LT("أين","Waar"))+'</th></tr>'+
-    ADM.users.map(function(u){return '<tr><td>'+esc(u.name)+'</td><td>'+esc(u.installed?LT("📲 مثبّت التطبيق","📲 App geïnstalleerd"):LT("🌐 متصفح","🌐 Browser"))+'</td><td>'+esc(fmt(u.last_seen))+'</td><td>'+esc(src[u.last_source]||u.last_source||"")+'</td></tr>'}).join("")+'</table></div>';
+  var online=ADM.users.filter(function(u){return u.online});
+  var saved=ADM.users.filter(function(u){return u.name});
+  h+='<h3>🟢 '+esc(LT("المتصلون حالياً","Nu online"))+' ('+online.length+')</h3>'+usersList(online,src);
+  h+='<h3>'+esc(LT("المستخدمون المحفوظون","Opgeslagen gebruikers"))+' ('+saved.length+')</h3>'+usersList(saved,src);
   return h+'</div>';
 }
 function reportsBox(){
@@ -1013,6 +1032,7 @@ $("adm").addEventListener("click",function(e){
   if(a==="close"){admClose();return}
   if(a==="sec"){ADM.open[g]=!ADM.open[g];if(g==="reports"&&ADM.open[g]&&!ADM.rows)loadReports().then(panel);else if(g==="users"&&ADM.open[g]&&!ADM.users)loadUsers().then(panel);else panel();return}
   if(a==="users"){loadUsers().then(panel);return}
+  if(a==="userdetail"){var uid=b.getAttribute("data-c");ADM.userOpen=ADM.userOpen===uid?null:uid;panel();return}
   if(a==="preview"){admClose();openGame(g);return}
   if(a==="rules"){openRulesAdm(g);return}
   if(a==="login"){
@@ -1128,10 +1148,11 @@ if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){try{naviga
         || clean(fromJson(sessionStorage.getItem("cf_sess")));
     }catch(e){return null}
   }
+  function deviceKey(){try{var k=localStorage.getItem("mkk_device_key");if(!k||!/^[A-Za-z0-9_-]{16,80}$/.test(k)){k="d"+Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);localStorage.setItem("mkk_device_key",k)}return k}catch(e){return null}}
   function send(){
     var n=currentName();
     if(n===last)return; last=n;
-    try{window.parent.postMessage({type:"mkk-player-name",name:n},"https://mkk-hub.vercel.app")}catch(e){}
+    try{window.parent.postMessage({type:"mkk-player-name",name:n,device:deviceKey()},"https://mkk-hub.vercel.app")}catch(e){}
   }
   send();
   window.addEventListener("storage",send);
@@ -1147,7 +1168,10 @@ if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){try{naviga
   function fromJson(raw){try{var o=JSON.parse(raw||'null');return o&&o.name}catch(e){return null}}
   function currentName(){try{return clean(localStorage.getItem('bs_name'))||clean(fromJson(localStorage.getItem('gm')))||clean(fromJson(sessionStorage.getItem('bs_sess')))||clean(fromJson(sessionStorage.getItem('qz_sess')))||clean(fromJson(sessionStorage.getItem('cf_sess')))}catch(e){return null}}
   var standalone=false;try{standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true}catch(e){}
-  function post(name,registerOnly){fetch('https://mkk-ai.vercel.app/api/entry-notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:'games',name:name,standalone:standalone,registerOnly:registerOnly===true}),keepalive:true}).catch(function(){})}
+  function deviceKey(){try{var k=localStorage.getItem('mkk_device_key');if(!k||!/^[A-Za-z0-9_-]{16,80}$/.test(k)){k='d'+Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);localStorage.setItem('mkk_device_key',k)}return k}catch(e){return null}}
+  function post(name,registerOnly,ping){fetch('https://mkk-ai.vercel.app/api/entry-notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:'games',name:name,standalone:standalone,device:deviceKey(),registerOnly:registerOnly===true,ping:ping===true}),keepalive:true}).catch(function(){})}
+  function ping(){if(!document.hidden)post(currentName(),true,true)}
+  setInterval(ping,30000);
   var last=currentName();
   if(!sessionStorage.getItem('mkk_entry_games')){sessionStorage.setItem('mkk_entry_games','1');post(last,false)}
   function check(){var n=currentName();if(n&&n!==last){last=n;try{var k='mkk_registered_games_'+n.toLowerCase();if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}post(n,true)}else if(n){last=n}}
