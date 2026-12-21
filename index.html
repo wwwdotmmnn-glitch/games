@@ -1140,16 +1140,19 @@ if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){try{naviga
 </script>
 
 <script>
-/* إشعار دخول الألعاب مرة بالجلسة بالاسم المحفوظ، مباشرة أو داخل إطار الواجهة الرئيسية */
+/* إشعار دخول الألعاب مرة بالجلسة بالاسم المحفوظ، مباشرة أو داخل إطار الواجهة الرئيسية.
+   وإن ظهر الاسم أو تغيّر بعد التحميل يُسجَّل في «المستخدمون» فوراً دون إشعار مكرر. */
 (function(){try{
-  if(sessionStorage.getItem('mkk_entry_games'))return;
-  sessionStorage.setItem('mkk_entry_games','1');
   function clean(v){v=String(v||'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,40);return v||null}
   function fromJson(raw){try{var o=JSON.parse(raw||'null');return o&&o.name}catch(e){return null}}
-  var name=null;
-  try{name=clean(localStorage.getItem('bs_name'))||clean(fromJson(localStorage.getItem('gm')))||clean(fromJson(sessionStorage.getItem('bs_sess')))||clean(fromJson(sessionStorage.getItem('qz_sess')))||clean(fromJson(sessionStorage.getItem('cf_sess')))}catch(e){}
+  function currentName(){try{return clean(localStorage.getItem('bs_name'))||clean(fromJson(localStorage.getItem('gm')))||clean(fromJson(sessionStorage.getItem('bs_sess')))||clean(fromJson(sessionStorage.getItem('qz_sess')))||clean(fromJson(sessionStorage.getItem('cf_sess')))}catch(e){return null}}
   var standalone=false;try{standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true}catch(e){}
-  fetch('https://mkk-ai.vercel.app/api/entry-notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:'games',name:name,standalone:standalone}),keepalive:true}).catch(function(){});
+  function post(name,registerOnly){fetch('https://mkk-ai.vercel.app/api/entry-notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:'games',name:name,standalone:standalone,registerOnly:registerOnly===true}),keepalive:true}).catch(function(){})}
+  var last=currentName();
+  if(!sessionStorage.getItem('mkk_entry_games')){sessionStorage.setItem('mkk_entry_games','1');post(last,false)}
+  function check(){var n=currentName();if(n&&n!==last){last=n;try{var k='mkk_registered_games_'+n.toLowerCase();if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}post(n,true)}else if(n){last=n}}
+  window.addEventListener('storage',check);
+  setInterval(check,2000);
 }catch(e){}})();
 </script>
 </body></html>
