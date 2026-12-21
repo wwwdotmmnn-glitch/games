@@ -1119,4 +1119,17 @@ if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){try{naviga
 })();
 </script>
 
+<script>
+/* إشعار دخول الألعاب مرة بالجلسة بالاسم المحفوظ، ولا إشعار ثانٍ داخل إطار الواجهة الرئيسية */
+(function(){try{
+  if(window.top!==window.self)return;
+  if(sessionStorage.getItem('mkk_entry_games'))return;
+  sessionStorage.setItem('mkk_entry_games','1');
+  function clean(v){v=String(v||'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,40);return v||null}
+  function fromJson(raw){try{var o=JSON.parse(raw||'null');return o&&o.name}catch(e){return null}}
+  var name=null;
+  try{name=clean(localStorage.getItem('bs_name'))||clean(fromJson(localStorage.getItem('gm')))||clean(fromJson(sessionStorage.getItem('bs_sess')))||clean(fromJson(sessionStorage.getItem('qz_sess')))||clean(fromJson(sessionStorage.getItem('cf_sess')))}catch(e){}
+  fetch('https://mkk-ai.vercel.app/api/entry-notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:'games',name:name}),keepalive:true}).catch(function(){});
+}catch(e){}})();
+</script>
 </body></html>
