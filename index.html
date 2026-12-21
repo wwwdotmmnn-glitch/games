@@ -1120,9 +1120,8 @@ if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){try{naviga
 </script>
 
 <script>
-/* إشعار دخول الألعاب مرة بالجلسة بالاسم المحفوظ، ولا إشعار ثانٍ داخل إطار الواجهة الرئيسية */
+/* إشعار دخول الألعاب مرة بالجلسة بالاسم المحفوظ، مباشرة أو داخل إطار الواجهة الرئيسية */
 (function(){try{
-  if(window.top!==window.self)return;
   if(sessionStorage.getItem('mkk_entry_games'))return;
   sessionStorage.setItem('mkk_entry_games','1');
   function clean(v){v=String(v||'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,40);return v||null}
