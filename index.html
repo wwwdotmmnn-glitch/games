@@ -812,14 +812,18 @@ function userDetail(u){
   var hist=(u.history&&u.history.length)?u.history.slice():[{name:u.name,at:u.first_seen}];
   var cur=u.name||LT("شخص بلا اسم","Persoon zonder naam");
   var prev=hist.filter(function(h){return h&&h.name&&String(h.name).toLowerCase()!==String(cur).toLowerCase()}).reverse();
-  var h='<div class="room">';
-  if(u.pinned)h+='<div>📌 '+esc(LT("الاسم المثبت","Vastgezette naam"))+': <b>'+esc(u.pinned)+'</b></div>';
-  h+='<div>'+esc(LT("الاسم الحالي","Huidige naam"))+': <b>'+esc(cur)+'</b></div>';
   var srcN={hub:LT("الواجهة الرئيسية","Startpagina"),games:LT("الألعاب","Spellen"),ai:LT("الذكاء الاصطناعي","AI"),install:LT("تثبيت التطبيق","App installeren")};
-  h+='<div class="note">'+esc(u.online?LT("🟢 متصل الآن","🟢 Nu online"):LT("غير متصل الآن","Nu offline"))+' · '+esc(LT("آخر مكان","Laatste plek"))+': '+esc(srcN[u.last_source]||u.last_source||"")+' · '+esc(LT("آخر نشاط","Laatste activiteit"))+': '+esc(fmt(u.last_ping||u.last_seen))+(u.has_fp?' · '+esc(LT("بصمة جهاز محفوظة","Apparaatvingerafdruk bewaard")):'')+(u.device_label?' · '+esc(u.device_label):'')+'</div>';
-  if(u.activity&&u.activity.length){h+='<div class="note">'+esc(LT("الدخول والخروج","Binnenkomen en weggaan"))+':</div>'+u.activity.map(function(a){return '<div>'+esc(a.event==="exit"?LT("خرج من","Weg uit"):LT("دخل إلى","Binnen in"))+' '+esc(srcN[a.source]||a.source||"")+' <span class="note">'+esc(fmt(a.at))+'</span></div>'}).join("");}
-  h+='<div class="note">'+esc(LT("الأسماء السابقة","Vorige namen"))+':</div>';
-  h+=prev.length?prev.map(function(x){return '<div>'+esc(x.name)+(x.at?' <span class="note">'+esc(fmt(x.at))+'</span>':'')+'</div>'}).join(""):'<p class="note">'+esc(LT("لا أسماء سابقة مسجلة لهذا الجهاز.","Geen vorige namen."))+'</p>';
+  var h='<div class="room" style="font-size:14px;line-height:1.7">';
+  h+='<div><b>👤 '+esc(LT("الأسماء","Namen"))+'</b></div>';
+  if(u.pinned)h+='<div>📌 '+esc(LT("الاسم المثبت عندك","Bij jou vastgezet"))+': <b>'+esc(u.pinned)+'</b></div>';
+  h+='<div>'+esc(LT("الاسم الحالي الذي اختاره الآن","Huidige gekozen naam"))+': <b>'+esc(cur)+'</b></div>';
+  h+='<div class="note">'+esc(LT("الأسماء القديمة","Oude namen"))+': '+(prev.length?prev.map(function(x){return esc(x.name)+(x.at?' ('+esc(fmt(x.at))+')':'')}).join("، "):esc(LT("لا أسماء قديمة مسجلة لهذا الجهاز.","Geen oude namen.")))+'</div>';
+  h+='<div style="margin-top:6px"><b>📱 '+esc(LT("معلومات الجهاز","Apparaatinfo"))+'</b></div>';
+  h+='<div>'+esc(u.online?LT("🟢 متصل الآن","🟢 Nu online"):LT("غير متصل الآن","Nu offline"))+' · '+esc(u.installed?LT("📲 مثبّت التطبيق","📲 App geïnstalleerd"):LT("🌐 متصفح","🌐 Browser"))+(u.has_fp?' · '+esc(LT("بصمة جهاز محفوظة","Apparaatvingerafdruk bewaard")):'')+'</div>';
+  if(u.device_label)h+='<div>'+esc(LT("الجهاز والشاشة واللغة","Apparaat, scherm en taal"))+': '+esc(u.device_label)+'</div>';
+  h+='<div>'+esc(LT("آخر مكان","Laatste plek"))+': '+esc(srcN[u.last_source]||u.last_source||"")+' · '+esc(LT("آخر نشاط","Laatste activiteit"))+': '+esc(fmt(u.last_ping||u.last_seen))+(u.first_seen?' · '+esc(LT("أول دخول","Eerste keer"))+': '+esc(fmt(u.first_seen)):'')+(u.entries?' · '+esc(LT("عدد الدخولات","Aantal bezoeken"))+': '+(+u.entries):'')+'</div>';
+  h+='<div style="margin-top:6px"><b>🕘 '+esc(LT("سجل الدخول والخروج","In- en uitloglog"))+'</b></div>';
+  h+=(u.activity&&u.activity.length)?u.activity.map(function(a){return '<div>'+esc(a.event==="exit"?LT("خرج من","Weg uit"):LT("دخل إلى","Binnen in"))+' '+esc(srcN[a.source]||a.source||"")+' <span class="note">'+esc(fmt(a.at))+'</span></div>'}).join(""):'<p class="note">'+esc(LT("لا سجل دخول وخروج بعد.","Nog geen log."))+'</p>';
   h+='<div class="row" style="gap:6px;flex-wrap:wrap"><input id="pin-'+esc(u.id)+'" maxlength="40" placeholder="'+esc(LT("اسم تثبّته لهذا الشخص","Naam vastzetten"))+'" value="'+esc(u.pinned||"")+'" style="flex:1;min-width:140px;padding:8px;border-radius:8px;border:1px solid #ffffff44;background:#00000033;color:inherit"><button class="btn sm" data-act="userpin" data-c="'+esc(u.id)+'">📌 '+esc(LT("تثبيت الاسم","Vastzetten"))+'</button>'+(u.pinned?'<button class="btn sm ghost" data-act="userunpin" data-c="'+esc(u.id)+'">'+esc(LT("إلغاء التثبيت","Losmaken"))+'</button>':'')+'</div>';
   if(ADM.pinErr===u.id)h+='<p class="err">'+esc(LT("تعذّر حفظ الاسم المثبت الآن.","Vastzetten mislukt."))+'</p>';
   h+='<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">'+userDelBtn("act:"+u.id,"userclearact",u.id,LT("مسح سجل الدخول والخروج فقط","Alleen in-/uitloglog wissen"),LT("تأكيد مسح السجل فقط","Log wissen bevestigen"))+userDelBtn("del:"+u.id,"userdel",u.id,LT("مسح هذا المستخدم","Deze gebruiker wissen"),LT("تأكيد مسح المستخدم","Gebruiker wissen bevestigen"))+'</div>';
@@ -846,7 +850,9 @@ function usersList(list,src){
   if(!list.length)return '<p class="note">'+esc(LT("لا أحد هنا الآن.","Niemand hier."))+'</p>';
   return list.map(function(u){
     var open=ADM.userOpen===u.id;
-    var h='<div class="row"><button class="sec-h" style="flex:1" data-act="userdetail" data-c="'+esc(u.id)+'"><span>'+(u.online?'\u{1F7E2} ':'')+esc(u.pinned?('📌 '+u.pinned):(u.name||LT("شخص بلا اسم","Persoon zonder naam")))+' · '+esc(u.installed?LT("📲 مثبّت التطبيق","📲 App"):LT("🌐 متصفح","🌐 Browser"))+' · '+esc(src[u.last_source]||u.last_source||"")+' · '+esc(fmt(u.online?u.last_ping:u.last_seen))+'</span><span>'+(open?'▲':'▼')+'</span></button></div>';
+    var title=u.pinned?('📌 '+u.pinned):(u.name||LT("شخص بلا اسم","Persoon zonder naam"));
+    var sub=(u.pinned?(LT("الاسم الحالي","Huidige naam")+': '+(u.name||LT("شخص بلا اسم","Persoon zonder naam"))+' · '):'')+(u.installed?LT("📲 تطبيق","📲 App"):LT("🌐 متصفح","🌐 Browser"))+' · '+(src[u.last_source]||u.last_source||"")+' · '+fmt(u.online?u.last_ping:u.last_seen);
+    var h='<div class="row"><button class="sec-h" style="flex:1;padding:7px 10px;text-align:start" data-act="userdetail" data-c="'+esc(u.id)+'"><span style="display:block;line-height:1.45"><span style="display:block;font-weight:700">'+(u.online?'\u{1F7E2} ':'')+esc(title)+'</span><span class="note" style="display:block;font-size:12px">'+esc(sub)+'</span></span><span>'+(open?'▲':'▼')+'</span></button></div>';
     if(open)h+=userDetail(u);
     return h;
   }).join("");
