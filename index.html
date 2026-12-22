@@ -822,7 +822,19 @@ function userDetail(u){
   h+=prev.length?prev.map(function(x){return '<div>'+esc(x.name)+(x.at?' <span class="note">'+esc(fmt(x.at))+'</span>':'')+'</div>'}).join(""):'<p class="note">'+esc(LT("لا أسماء سابقة مسجلة لهذا الجهاز.","Geen vorige namen."))+'</p>';
   h+='<div class="row" style="gap:6px;flex-wrap:wrap"><input id="pin-'+esc(u.id)+'" maxlength="40" placeholder="'+esc(LT("اسم تثبّته لهذا الشخص","Naam vastzetten"))+'" value="'+esc(u.pinned||"")+'" style="flex:1;min-width:140px;padding:8px;border-radius:8px;border:1px solid #ffffff44;background:#00000033;color:inherit"><button class="btn sm" data-act="userpin" data-c="'+esc(u.id)+'">📌 '+esc(LT("تثبيت الاسم","Vastzetten"))+'</button>'+(u.pinned?'<button class="btn sm ghost" data-act="userunpin" data-c="'+esc(u.id)+'">'+esc(LT("إلغاء التثبيت","Losmaken"))+'</button>':'')+'</div>';
   if(ADM.pinErr===u.id)h+='<p class="err">'+esc(LT("تعذّر حفظ الاسم المثبت الآن.","Vastzetten mislukt."))+'</p>';
+  h+='<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">'+userDelBtn("act:"+u.id,"userclearact",u.id,LT("مسح سجل الدخول والخروج فقط","Alleen in-/uitloglog wissen"),LT("تأكيد مسح السجل فقط","Log wissen bevestigen"))+userDelBtn("del:"+u.id,"userdel",u.id,LT("مسح هذا المستخدم","Deze gebruiker wissen"),LT("تأكيد مسح المستخدم","Gebruiker wissen bevestigen"))+'</div>';
+  if(ADM.userDelErr===u.id)h+='<p class="err">'+esc(LT("تعذّر المسح الآن.","Wissen mislukt."))+'</p>';
   return h+'</div>';
+}
+function userDelBtn(key,act,id,label,confirmLabel){
+  if(ADM.userDel===key)return '<button class="btn sm" style="background:#b3261e;color:#fff" data-act="'+act+'" data-c="'+esc(id)+'">\u{1F5D1} '+esc(confirmLabel)+'</button><button class="btn sm ghost" data-act="userdellock">'+esc(LT("إلغاء","Annuleren"))+'</button>';
+  return '<button class="btn sm ghost" data-act="userdelunlock" data-c="'+esc(key)+'">\u{1F512} '+esc(label)+'</button>';
+}
+function userDelete(action,id){
+  return fetch('https://mkk-ai.vercel.app/api/registered-users/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p:PW,action:action,id:id||""})})
+    .then(function(r){if(!r.ok)throw 0;return r.json()})
+    .then(function(){ADM.userDelErr="";ADM.userDel="";return loadUsers()})
+    .catch(function(){ADM.userDelErr=id||"all";ADM.userDel=""});
 }
 function pinUser(id,pinned){
   return fetch('https://mkk-ai.vercel.app/api/registered-users/pin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p:PW,id:id,pinned:pinned})})
@@ -842,7 +854,8 @@ function usersList(list,src){
 function usersBox(){
   var hd='<div class="card"><button class="sec-h" data-act="sec" data-g="users"><h3>'+esc(LT("المستخدمون","Gebruikers"))+'</h3><span>'+(ADM.open.users?'▲':'▼')+'</span></button>';
   if(!ADM.open.users)return hd+'</div>';
-  var h=hd+'<p class="note">'+esc(LT("اضغط سطر أي شخص لرؤية اسمه الحالي وجميع أسمائه السابقة على جهازه، وثبّت له اسماً يظهر عندك عنواناً. الأسماء المحفوظة من قبل محفوظة ومدمجة.","Tik op een persoon voor huidige en vorige namen."))+'</p><button class="btn" data-act="users">'+esc(LT("تحديث المستخدمين","Gebruikers vernieuwen"))+'</button>';
+  var h=hd+'<p class="note">'+esc(LT("اضغط سطر أي شخص لرؤية اسمه الحالي وجميع أسمائه السابقة على جهازه، وثبّت له اسماً يظهر عندك عنواناً. الأسماء المحفوظة من قبل محفوظة ومدمجة.","Tik op een persoon voor huidige en vorige namen."))+'</p><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn" data-act="users">'+esc(LT("تحديث المستخدمين","Gebruikers vernieuwen"))+'</button>'+userDelBtn("act:all","userclearactall","",LT("مسح سجل الدخول والخروج للكل فقط","In-/uitloglog van iedereen wissen"),LT("تأكيد مسح سجل الكل فقط","Log van iedereen wissen bevestigen"))+'</div>';
+  if(ADM.userDelErr==="all")h+='<p class="err">'+esc(LT("تعذّر المسح الآن.","Wissen mislukt."))+'</p>';
   if(ADM.usersErr)return h+'<p class="err">'+esc(LT("تعذّر جلب المستخدمين الآن.","Gebruikers ophalen mislukt."))+'</p></div>';
   if(!ADM.users)return h+'<p class="note">…</p></div>';
   var src={hub:LT("الواجهة الرئيسية","Startpagina"),games:LT("الألعاب","Spellen"),ai:LT("الذكاء الاصطناعي","AI"),install:LT("تثبيت التطبيق","App installeren")};
@@ -1048,6 +1061,11 @@ $("adm").addEventListener("click",function(e){
   if(a==="userdetail"){var uid=b.getAttribute("data-c");ADM.userOpen=ADM.userOpen===uid?null:uid;panel();return}
   if(a==="userpin"){var pid=b.getAttribute("data-c");var pinv=(document.getElementById("pin-"+pid)||{}).value||"";pinUser(pid,pinv).then(panel);return}
   if(a==="userunpin"){pinUser(b.getAttribute("data-c"),"").then(panel);return}
+  if(a==="userdelunlock"){ADM.userDel=b.getAttribute("data-c");ADM.userDelErr="";panel();clearTimeout(ADM.userDelT);ADM.userDelT=setTimeout(function(){ADM.userDel="";if($("adm").classList.contains("on"))panel()},15000);return}
+  if(a==="userdellock"){ADM.userDel="";clearTimeout(ADM.userDelT);panel();return}
+  if(a==="userclearact"){clearTimeout(ADM.userDelT);userDelete("clear-activity",b.getAttribute("data-c")).then(panel);return}
+  if(a==="userclearactall"){clearTimeout(ADM.userDelT);userDelete("clear-activity-all","").then(panel);return}
+  if(a==="userdel"){clearTimeout(ADM.userDelT);ADM.userOpen=null;userDelete("delete-user",b.getAttribute("data-c")).then(panel);return}
   if(a==="preview"){admClose();openGame(g);return}
   if(a==="rules"){openRulesAdm(g);return}
   if(a==="login"){
