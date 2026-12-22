@@ -1213,13 +1213,23 @@ function mkkLabel(){try{return ((navigator.platform||'')+' '+screen.width+'x'+sc
   function currentName(){try{return clean(localStorage.getItem('bs_name'))||clean(fromJson(localStorage.getItem('gm')))||clean(fromJson(sessionStorage.getItem('bs_sess')))||clean(fromJson(sessionStorage.getItem('qz_sess')))||clean(fromJson(sessionStorage.getItem('cf_sess')))}catch(e){return null}}
   var standalone=false;try{standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true}catch(e){}
   function deviceKey(){try{var k=localStorage.getItem('mkk_device_key');if(!k||!/^[A-Za-z0-9_-]{16,80}$/.test(k)){k='d'+Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);localStorage.setItem('mkk_device_key',k)}return k}catch(e){return null}}
-  function post(name,registerOnly,ping,event){fetch('https://mkk-ai.vercel.app/api/entry-notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:'games',name:name,standalone:standalone,device:deviceKey(),registerOnly:registerOnly===true,ping:ping===true,fp:mkkFp(),label:mkkLabel(),event:event||null}),keepalive:true}).then(function(r){return r.json()}).then(function(o){if(o&&o.device&&/^[A-Za-z0-9_-]{16,80}$/.test(o.device))try{localStorage.setItem('mkk_device_key',o.device)}catch(e){}}).catch(function(){})}
+  function post(name,registerOnly,ping,event){fetch('https://mkk-ai.vercel.app/api/entry-notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:'games',name:name,standalone:standalone,device:deviceKey(),registerOnly:registerOnly===true,ping:ping===true,fp:mkkFp(),label:mkkLabel(),event:event||null,reenter:event==='enter'}),keepalive:true}).then(function(r){return r.json()}).then(function(o){if(o&&o.device&&/^[A-Za-z0-9_-]{16,80}$/.test(o.device))try{localStorage.setItem('mkk_device_key',o.device)}catch(e){}}).catch(function(){})}
   function ping(){if(!document.hidden)post(currentName(),true,true)}
   setInterval(ping,30000);
   var last=currentName();
-  if(!sessionStorage.getItem('mkk_entry_games')){sessionStorage.setItem('mkk_entry_games','1');post(last,false)}
+  /* الحل الجذري: غياب الشاشة عن الألعاب (قفل/رئيسية/تطبيق آخر/تبويب
+     آخر) خروج، وعودتها دخول، ولو بقي المتصفح شغالاً. داخل إطار
+     الواجهة تتولى الواجهة نفسها إشعاري المكان حتى لا يتكررا. */
+  var embedded=false;try{embedded=window.parent!==window}catch(e){}
+  var screenIn=!document.hidden,entryPending=true;
+  function sendEntry(){if(!entryPending)return;entryPending=false;post(currentName(),false)}
+  if(screenIn)sendEntry();
+  function screenOut(){if(embedded||!screenIn)return;screenIn=false;sendEntry();post(currentName(),true,true,'exit')}
+  function screenBack(){if(embedded||screenIn)return;screenIn=true;if(entryPending){sendEntry();return}post(currentName(),false,false,'enter')}
+  document.addEventListener('visibilitychange',function(){if(document.hidden)screenOut();else screenBack()});
+  window.addEventListener('pageshow',function(e){if(e.persisted&&!document.hidden)screenBack()});
   function check(){var n=currentName();if(n&&n!==last){last=n;try{var k='mkk_registered_games_'+n.toLowerCase();if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}post(n,true)}else if(n){last=n}}
-  window.addEventListener('pagehide',function(){post(currentName(),true,true,'exit')});
+  window.addEventListener('pagehide',function(){screenOut()});
   window.addEventListener('storage',check);
   setInterval(check,2000);
 }catch(e){}})();
