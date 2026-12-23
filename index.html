@@ -862,11 +862,15 @@ function repDelBtn(key,g,all){
   return '<button class="btn sm ghost" data-act="repunlock" data-c="'+esc(key)+'">\u{1F512} '+esc(LT(all?"مسح الكل":"مسح",all?"Alles wissen":"Wissen"))+'</button>';
 }
 
-function loadUsers(){
+function loadUsers(attempt){
+  attempt=attempt||0;
   return fetch('https://mkk-ai.vercel.app/api/registered-users',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p:PW})})
     .then(function(r){if(!r.ok)throw 0;return r.json()})
     .then(function(o){ADM.users=(o&&o.users)||[];ADM.usersErr=false})
-    .catch(function(){ADM.users=[];ADM.usersErr=true});
+    .catch(function(){
+      if(attempt<2)return new Promise(function(res){setTimeout(res,attempt?5000:2000)}).then(function(){return loadUsers(attempt+1)});
+      ADM.users=[];ADM.usersErr=true;
+    });
 }
 function userDetail(u){
   var hist=(u.history&&u.history.length)?u.history.slice():[{name:u.name,at:u.first_seen}];
@@ -1123,7 +1127,7 @@ $("adm").addEventListener("click",function(e){
   var b=e.target.closest&&e.target.closest("[data-act]");if(!b)return;
   var a=b.getAttribute("data-act"),g=b.getAttribute("data-g"),v=b.getAttribute("data-v")==="1";
   if(a==="close"){admClose();return}
-  if(a==="sec"){ADM.open[g]=!ADM.open[g];if(g==="reports"&&ADM.open[g]&&!ADM.rows)loadReports().then(panel);else if(g==="users"&&ADM.open[g]&&!ADM.users)loadUsers().then(panel);else panel();return}
+  if(a==="sec"){ADM.open[g]=!ADM.open[g];if(g==="reports"&&ADM.open[g]&&!ADM.rows)loadReports().then(panel);else if(g==="users"&&ADM.open[g]&&(!ADM.users||ADM.usersErr))loadUsers().then(panel);else panel();return}
   if(a==="users"){loadUsers().then(panel);return}
   if(a==="userdetail"){var uid=b.getAttribute("data-c");ADM.userOpen=ADM.userOpen===uid?null:uid;panel();return}
   if(a==="userpin"){var pid=b.getAttribute("data-c");var pinv=(document.getElementById("pin-"+pid)||{}).value||"";pinUser(pid,pinv).then(panel);return}
