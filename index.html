@@ -851,6 +851,7 @@ function repDelBtn(key,g,all){
 
 function loadUsers(attempt){
   attempt=attempt||0;
+  if(!attempt)pollLive();
   return fetch('https://mkk-ai.vercel.app/api/registered-users',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p:PW})})
     .then(function(r){if(!r.ok)throw 0;return r.json()})
     .then(function(o){ADM.users=(o&&o.users)||[];ADM.usersErr=false})
@@ -902,11 +903,36 @@ function usersList(list,src){
   return list.map(function(u){
     var open=ADM.userOpen===u.id;
     var title=u.pinned?('📌 '+u.pinned):(u.name||LT("شخص بلا اسم","Persoon zonder naam"));
-    var sub=(u.pinned?(LT("الاسم الحالي","Huidige naam")+': '+(u.name||LT("شخص بلا اسم","Persoon zonder naam"))+' · '):'')+(u.installed?LT("📲 تطبيق","📲 App"):LT("🌐 متصفح","🌐 Browser"))+' · '+(src[u.last_source]||u.last_source||"")+' · '+fmt(u.online?u.last_ping:u.last_seen);
+    var place=(u.last_game&&GN[u.last_game])?GN[u.last_game][L]:(u.last_game==="home"?LT("الألعاب — خارج لعبة","Spellen — buiten een spel"):(src[u.last_source]||u.last_source||""));
+    var sub=(u.pinned?(LT("الاسم الحالي","Huidige naam")+': '+(u.name||LT("شخص بلا اسم","Persoon zonder naam"))+' · '):'')+(u.installed?LT("📲 تطبيق","📲 App"):LT("🌐 متصفح","🌐 Browser"))+' · '+place+' · '+fmt(u.online?(u.last_ping||u.last_seen):u.last_seen);
     var h='<div class="row"><button class="sec-h" style="flex:1;padding:7px 10px;text-align:start" data-act="userdetail" data-c="'+esc(u.id)+'"><span style="display:block;line-height:1.45"><span style="display:block;font-weight:700">'+(u.online?'\u{1F7E2} ':'')+esc(title)+'</span><span class="note" style="display:block;font-size:12px">'+esc(sub)+'</span></span><span>'+(open?'▲':'▼')+'</span></button></div>';
     if(open)h+=userDetail(u);
     return h;
   }).join("");
+}
+function onlineUsers(){
+  var now=Date.now(),seen={},named=[];
+  (ADM.users||[]).forEach(function(u){
+    if(!u.name&&!u.pinned)return;
+    var age=now-new Date(u.last_seen||u.last_ping||0).getTime();
+    var recent=age<15*60*1000&&u.last_event!=="exit"&&(u.last_source==="games"||u.last_source==="hub");
+    if(!u.online&&!recent)return;
+    var key=String(u.pinned||u.name).trim().toLowerCase();
+    if(seen[key])return;seen[key]=1;
+    named.push(u);
+  });
+  named.sort(function(a,b){return (b.online-a.online)||(new Date(b.last_seen)-new Date(a.last_seen))});
+  if(!LIVE||typeof LIVE.total!=="number")return named.filter(function(u){return u.online});
+  var cap=Math.max(LIVE.total,named.filter(function(u){return u.online}).length);
+  named=named.slice(0,cap);
+  var inGame={},unattributed=0;
+  named.forEach(function(u){if(u.last_game&&GN[u.last_game])inGame[u.last_game]=(inGame[u.last_game]||0)+1;else if(u.last_source==="games"||u.last_source==="hub")unattributed++});
+  ["g1","g2","g5","g3","g4"].forEach(function(g){
+    var slots=Math.max(0,(LIVE[g]||0)-(inGame[g]||0));
+    var fill=Math.min(slots,unattributed);unattributed-=fill;slots-=fill;
+    for(var i=0;i<slots;i++)named.push({id:"anon-"+g+"-"+i,name:LT("شخص","Persoon"),online:true,installed:false,last_source:"games",last_game:g,last_seen:new Date(now).toISOString(),last_ping:new Date(now).toISOString(),history:[]});
+  });
+  return named;
 }
 function usersBox(){
   var hd='<div class="card"><button class="sec-h" data-act="sec" data-g="users"><h3>'+esc(LT("المستخدمون","Gebruikers"))+'</h3><span>'+(ADM.open.users?'▲':'▼')+'</span></button>';
@@ -916,7 +942,7 @@ function usersBox(){
   if(ADM.usersErr)return h+'<p class="err">'+esc(LT("تعذّر جلب المستخدمين الآن.","Gebruikers ophalen mislukt."))+'</p></div>';
   if(!ADM.users)return h+'<p class="note">…</p></div>';
   var src={hub:LT("الواجهة الرئيسية","Startpagina"),games:LT("الألعاب","Spellen"),ai:LT("الذكاء الاصطناعي","AI"),install:LT("تثبيت التطبيق","App installeren")};
-  var online=ADM.users.filter(function(u){return u.online});
+  var online=onlineUsers();
   var saved=ADM.users.filter(function(u){return u.name});
   h+='<h3>🟢 '+esc(LT("المتصلون حالياً","Nu online"))+' ('+online.length+')</h3>'+usersList(online,src);
   h+='<h3>'+esc(LT("المستخدمون المحفوظون","Opgeslagen gebruikers"))+' ('+saved.length+')</h3>'+usersList(saved,src);
@@ -951,6 +977,15 @@ function loadReports(){
     rpc("adm_game_reports",{p:PW}).then(function(r){ADM.grows=r||[];ADM.repErr=false}).catch(function(){ADM.grows=[];ADM.repErr=true})
   ]);
 }
+var admRefreshBusy=false;
+setInterval(function(){
+  var el=$("adm");if(!el||!el.classList.contains("on")||!PW||admRefreshBusy)return;
+  var ae=document.activeElement;
+  if(ae&&el.contains(ae)&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"))return;
+  if(ADM.userDel||ADM.repDel)return;
+  admRefreshBusy=true;
+  Promise.all([loadUsers(),pollLive()]).then(function(){admRefreshBusy=false;if($("adm").classList.contains("on")&&PW)panel()},function(){admRefreshBusy=false});
+},30000);
 function panel(){
   var h='<div class="card"><h2>'+esc(A("title"))+'</h2><h3>'+esc(A("locks"))+'</h3>'+'<p class="note">\u{1F7E2} '+(LIVE&&typeof LIVE.total==="number"?(L==="nl"?"Nu online: ":"\u0645\u062a\u0635\u0644 \u0627\u0644\u0622\u0646: ")+LIVE.total:(L==="nl"?"Online-teller nog niet actief \u2014 voer extras_v6.sql uit":"\u0639\u062f\u0651\u0627\u062f \u0627\u0644\u0645\u062a\u0635\u0644\u064a\u0646 \u063a\u064a\u0631 \u0645\u0641\u0639\u0651\u0644 \u0628\u0639\u062f \u2014 \u0634\u063a\u0651\u0644 extras_v6.sql"))+'</p>';
   ["g1","g2","g5","g3","g4"].forEach(function(g){
@@ -1114,7 +1149,7 @@ $("adm").addEventListener("click",function(e){
   var b=e.target.closest&&e.target.closest("[data-act]");if(!b)return;
   var a=b.getAttribute("data-act"),g=b.getAttribute("data-g"),v=b.getAttribute("data-v")==="1";
   if(a==="close"){admClose();return}
-  if(a==="sec"){ADM.open[g]=!ADM.open[g];if(g==="reports"&&ADM.open[g]&&!ADM.rows)loadReports().then(panel);else if(g==="users"&&ADM.open[g]&&(!ADM.users||ADM.usersErr))loadUsers().then(panel);else panel();return}
+  if(a==="sec"){ADM.open[g]=!ADM.open[g];if(g==="reports"&&ADM.open[g]&&!ADM.rows)loadReports().then(panel);else if(g==="users"&&ADM.open[g])loadUsers().then(panel);else panel();return}
   if(a==="users"){loadUsers().then(panel);return}
   if(a==="userdetail"){var uid=b.getAttribute("data-c");ADM.userOpen=ADM.userOpen===uid?null:uid;panel();return}
   if(a==="userpin"){var pid=b.getAttribute("data-c");var pinv=(document.getElementById("pin-"+pid)||{}).value||"";pinUser(pid,pinv).then(panel);return}
@@ -1265,7 +1300,7 @@ function mkkLabel(){try{return ((navigator.platform||'')+' '+screen.width+'x'+sc
   function currentName(){try{return clean(localStorage.getItem('bs_name'))||clean(fromJson(localStorage.getItem('gm')))||clean(fromJson(sessionStorage.getItem('bs_sess')))||clean(fromJson(sessionStorage.getItem('qz_sess')))||clean(fromJson(sessionStorage.getItem('cf_sess')))}catch(e){return null}}
   var standalone=false;try{standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true}catch(e){}
   var __mkkMemKey=null;function deviceKey(){try{var k=localStorage.getItem('mkk_device_key');if(k&&/^[A-Za-z0-9_-]{16,80}$/.test(k)){__mkkMemKey=k;return k}if(__mkkMemKey)return __mkkMemKey;k='d'+Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);__mkkMemKey=k;try{localStorage.setItem('mkk_device_key',k)}catch(e){}return k}catch(e){if(!__mkkMemKey)__mkkMemKey='d'+Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);return __mkkMemKey}}
-  function post(name,registerOnly,ping,event){var payload={source:'games',name:name,standalone:standalone,device:deviceKey(),registerOnly:registerOnly===true,ping:ping===true,fp:mkkFp(),label:mkkLabel(),event:event||null,reenter:event==='enter',track:true};if(event==='exit'&&navigator.sendBeacon){try{if(navigator.sendBeacon('https://mkk-ai.vercel.app/api/entry-notify',new Blob([JSON.stringify(payload)],{type:'text/plain'})))return}catch(e){}}fetch('https://mkk-ai.vercel.app/api/entry-notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),keepalive:true}).then(function(r){return r.json()}).then(function(o){if(o&&o.device&&/^[A-Za-z0-9_-]{16,80}$/.test(o.device)){__mkkMemKey=o.device;try{localStorage.setItem('mkk_device_key',o.device)}catch(e){}}}).catch(function(){})}
+  function post(name,registerOnly,ping,event){var payload={source:'games',name:name,standalone:standalone,device:deviceKey(),registerOnly:registerOnly===true,ping:ping===true,fp:mkkFp(),label:mkkLabel(),event:event||null,reenter:event==='enter',track:true,game:(function(){try{return window.cur||'home'}catch(e){return 'home'}})()};if(event==='exit'&&navigator.sendBeacon){try{if(navigator.sendBeacon('https://mkk-ai.vercel.app/api/entry-notify',new Blob([JSON.stringify(payload)],{type:'text/plain'})))return}catch(e){}}fetch('https://mkk-ai.vercel.app/api/entry-notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),keepalive:true}).then(function(r){return r.json()}).then(function(o){if(o&&o.device&&/^[A-Za-z0-9_-]{16,80}$/.test(o.device)){__mkkMemKey=o.device;try{localStorage.setItem('mkk_device_key',o.device)}catch(e){}}}).catch(function(){})}
   function ping(){if(!document.hidden)post(currentName(),true,true)}
   setInterval(ping,30000);
   var last=currentName();
@@ -1280,7 +1315,8 @@ function mkkLabel(){try{return ((navigator.platform||'')+' '+screen.width+'x'+sc
   function screenBack(){if(embedded||screenIn)return;screenIn=true;if(entryPending){sendEntry();return}post(currentName(),false,false,'enter')}
   document.addEventListener('visibilitychange',function(){if(document.hidden)screenOut();else screenBack()});
   window.addEventListener('pageshow',function(e){if(e.persisted&&!document.hidden)screenBack()});
-  function check(){var n=currentName();if(n&&n!==last){last=n;try{var k='mkk_registered_games_'+n.toLowerCase();if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}post(n,true)}else if(n){last=n}}
+  var lastGame=null;
+  function check(){var g='home';try{g=window.cur||'home'}catch(e){}if(g!==lastGame){var first=lastGame===null;lastGame=g;if(!first&&!document.hidden)post(currentName(),true,true)}var n=currentName();if(n&&n!==last){last=n;try{var k='mkk_registered_games_'+n.toLowerCase();if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}post(n,true)}else if(n){last=n}}
   window.addEventListener('pagehide',function(){screenOut()});
   window.addEventListener('storage',check);
   setInterval(check,2000);
