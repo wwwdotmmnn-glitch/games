@@ -1171,22 +1171,39 @@ function gameLookBox(){
   });
   h+='</div>';
   if(!cur)h+='<p class="note">'+esc(LT("اللون الحالي مختار من «ألوان الموقع» تحت، اضغط شكلاً هنا لاعتماده.","De huidige kleur komt uit Sitekleuren hieronder; tik hier op een vorm om die te kiezen."))+'</p>';
+  if(ADM.glsaving)h+='<p class="note">'+esc(LT("جاري الحفظ على الخادم… انتظر قليلاً","Opslaan op de server… even geduld"))+'</p>';
   if(ADM.glmsg)h+='<p class="okm">'+esc(A("gsaved"))+'</p>';
   if(ADM.glerr)h+='<p class="err">'+esc(LT("طُبّق على جهازك فقط ولم يُحفظ على الخادم — تحقق من الاتصال ثم أعد المحاولة.","Alleen op dit apparaat toegepast, niet op de server opgeslagen — controleer de verbinding en probeer opnieuw."))+'</p>';
   return h+'</div>';
+}
+function rpcLong(fn,body){
+  /* central-save calls: server chk is slow (measured theme_get 4.5s), the
+     normal 6s rpc abort killed the save before the server answered */
+  var ctl=typeof AbortController!=="undefined"?new AbortController():null;
+  var to=setTimeout(function(){if(ctl)ctl.abort()},30000);
+  return fetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",signal:ctl?ctl.signal:undefined,
+    headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body||{})})
+  .then(function(r){clearTimeout(to);if(!r.ok)throw new Error(r.status);return r.text()},function(e){clearTimeout(to);throw e})
+  .then(function(t){return t?JSON.parse(t):null});
+}
+function rpcRetry(fn,body){
+  return rpcLong(fn,body).catch(function(){return rpcLong(fn,body)});
 }
 function saveGameLook(n){
   var map={1:{theme:{id:"purple"},look:"modern"},2:{theme:{id:"purple"},look:"classic"},3:{theme:{id:"navy"},look:"modern"},4:{theme:{id:"navy4"},look:"modern"}};
   var m=map[n];if(!m)return;
   MKTHEME.set(m.theme);ADM.theme=m.theme;
   try{localStorage.setItem("mk_look",m.look)}catch(e){}
-  ADM.look=m.look;ADM.glmsg=0;ADM.glerr=0;panel();
-  return Promise.all([
-    rpc("adm_theme_set",{p:PW,v:m.theme}),
-    rpc("adm_cfg_set",{p:PW,p_k:"catlook",p_v:m.look})
-  ]).then(function(){ADM.glmsg=1}).catch(function(){ADM.glerr=1}).then(function(){
+  ADM.look=m.look;ADM.glmsg=0;ADM.glerr=0;ADM.glsaving=1;panel();
+  return rpcRetry("adm_theme_set",{p:PW,v:m.theme})
+  .then(function(){return rpcRetry("adm_cfg_set",{p:PW,p_k:"catlook",p_v:m.look})})
+  .then(function(){return Promise.all([rpcLong("theme_get"),rpcLong("cfg_get",{p_k:"catlook"})])})
+  .then(function(r){
+    if(!r[0]||r[0].id!==m.theme.id||r[1]!==m.look)throw new Error("verify");
+    ADM.glsaving=0;ADM.glmsg=1;
+  }).catch(function(){ADM.glsaving=0;ADM.glerr=1}).then(function(){
     if($("adm").classList.contains("on"))panel();
-    setTimeout(function(){ADM.glmsg=0;if($("adm").classList.contains("on"))panel()},2500);
+    setTimeout(function(){ADM.glmsg=0;if($("adm").classList.contains("on"))panel()},4000);
   });
 }
 function themeBox(){
