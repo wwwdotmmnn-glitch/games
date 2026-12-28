@@ -489,6 +489,10 @@ var MKTHEME=(function(){
   function lum(c){var v=rgb(c).map(function(x){x/=255;return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4)});return .2126*v[0]+.7152*v[1]+.0722*v[2]}
   function byId(id){for(var i=0;i<PRE.length;i++)if(PRE[i].id===id)return PRE[i];return PRE[0]}
   function full(t){
+    /* الشكلان ثلاثة وأربعة يُحفظان مركزياً كـ"لون مخصص" بألوان الكحلي نفسها،
+       لأن دالة الحفظ على الخادم لا تعرف قيمتي navy/navy4 الجديدتين */
+    if(t&&t.id==="custom"&&t.bg==="#0d1226"&&t.acc==="#f2c14e"&&t.ink==="#f4f1e6")return byId("navy");
+    if(t&&t.id==="custom"&&t.bg==="#0d1226"&&t.acc==="#f2c14e"&&t.ink==="#f4f1e5")return byId("navy4");
     if(t&&t.id==="custom"&&HEX.test(t.bg||"")&&HEX.test(t.acc||"")&&HEX.test(t.ink||"")){
       var dk=lum(t.bg)<.5,w=dk?"#ffffff":"#000000";
       return {id:"custom",bg:t.bg,card:mix(t.bg,w,.10),soft:mix(t.bg,w,.18),line:mix(t.bg,w,.30),ink:t.ink,mut:mix(t.ink,t.bg,.25),acc:t.acc,accInk:lum(t.acc)>.45?"#1a1a1a":"#ffffff",hot:dk?"#ff9bbd":"#d3305f",dark:dk?1:0};
@@ -1147,7 +1151,7 @@ function bcBox(){
    Saved centrally through the existing theme + catlook settings, so every
    player sees it on next opening; nobody playing now is interrupted. */
 function gameLookNow(){
-  var t=(ADM.theme||MKTHEME.cur()||{}).id,l=ADM.look||lookNow();
+  var t=MKTHEME.full(ADM.theme||MKTHEME.cur()||{}).id,l=ADM.look||lookNow();
   if(t==="navy4")return 4;
   if(t==="navy")return 3;
   if(t==="purple"&&l==="classic")return 2;
@@ -1180,7 +1184,7 @@ function rpcLong(fn,body){
   /* central-save calls: server chk is slow (measured theme_get 4.5s), the
      normal 6s rpc abort killed the save before the server answered */
   var ctl=typeof AbortController!=="undefined"?new AbortController():null;
-  var to=setTimeout(function(){if(ctl)ctl.abort()},30000);
+  var to=setTimeout(function(){if(ctl)ctl.abort()},60000);
   return fetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",signal:ctl?ctl.signal:undefined,
     headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body||{})})
   .then(function(r){clearTimeout(to);if(!r.ok)throw new Error(r.status);return r.text()},function(e){clearTimeout(to);throw e})
@@ -1190,16 +1194,17 @@ function rpcRetry(fn,body){
   return rpcLong(fn,body).catch(function(){return rpcLong(fn,body)});
 }
 function saveGameLook(n){
-  var map={1:{theme:{id:"purple"},look:"modern"},2:{theme:{id:"purple"},look:"classic"},3:{theme:{id:"navy"},look:"modern"},4:{theme:{id:"navy4"},look:"modern"}};
+  var map={1:{theme:{id:"purple"},look:"modern"},2:{theme:{id:"purple"},look:"classic"},3:{theme:{id:"custom",bg:"#0d1226",acc:"#f2c14e",ink:"#f4f1e6"},look:"modern"},4:{theme:{id:"custom",bg:"#0d1226",acc:"#f2c14e",ink:"#f4f1e5"},look:"modern"}};
   var m=map[n];if(!m)return;
   MKTHEME.set(m.theme);ADM.theme=m.theme;
   try{localStorage.setItem("mk_look",m.look)}catch(e){}
   ADM.look=m.look;ADM.glmsg=0;ADM.glerr=0;ADM.glsaving=1;panel();
-  return rpcRetry("adm_theme_set",{p:PW,v:m.theme})
-  .then(function(){return rpcRetry("adm_cfg_set",{p:PW,p_k:"catlook",p_v:m.look})})
+  return Promise.all([rpcRetry("adm_theme_set",{p:PW,v:m.theme}),rpcRetry("adm_cfg_set",{p:PW,p_k:"catlook",p_v:m.look})])
   .then(function(){return Promise.all([rpcLong("theme_get"),rpcLong("cfg_get",{p_k:"catlook"})])})
   .then(function(r){
-    if(!r[0]||r[0].id!==m.theme.id||r[1]!==m.look)throw new Error("verify");
+    var ok=r[0]&&r[0].id===m.theme.id&&r[1]===m.look;
+    if(ok&&m.theme.id==="custom")ok=r[0].bg===m.theme.bg&&r[0].acc===m.theme.acc&&r[0].ink===m.theme.ink;
+    if(!ok)throw new Error("verify");
     ADM.glsaving=0;ADM.glmsg=1;
   }).catch(function(){ADM.glsaving=0;ADM.glerr=1}).then(function(){
     if($("adm").classList.contains("on"))panel();
