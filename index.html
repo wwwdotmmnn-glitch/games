@@ -479,7 +479,8 @@ var MKTHEME=(function(){
     P("rose","وردي وعنابي","Roze & bordeaux","#4a1230","#651b42","#7a2552","#95386b","#ffe3ee","#f0b8cf","#ff8fb8","#3a0a22","#ffd166",1),
     P("green","أخضر فاتح","Lichtgroen","#eef0ee","#ffffff","#e3ece7","#d5dbd7","#15211d","#5d6b66","#0b7a5c","#ffffff","#d3305f",0),
     P("lilac","بنفسجي فاتح","Lila (licht)","#f4f0ff","#ffffff","#ebe4ff","#d9ceff","#2a1458","#6b5c99","#6d3fd6","#ffffff","#d3305f",0),
-    P("navy","كحلي وذهبي وكريمي","Marine, goud & crème","#0d1226","#1b2447","#232e57","#33406e","#f4f1e6","#a9b2d6","#f2c14e","#231a02","#e5484d",1)
+    P("navy","كحلي وذهبي وكريمي","Marine, goud & crème","#0d1226","#1b2447","#232e57","#33406e","#f4f1e6","#a9b2d6","#f2c14e","#231a02","#e5484d",1),
+    P("navy4","كحلي وبطاقات ملوّنة","Marine & kleurrijke kaarten","#0d1226","#1b2447","#232e57","#33406e","#f4f1e6","#a9b2d6","#f2c14e","#231a02","#e5484d",1)
   ];
   var HEX=/^#[0-9a-f]{6}$/i,KEY="mk_theme";
   function rgb(c){return [parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]}
@@ -539,12 +540,33 @@ var MKTHEME=(function(){
     ".mkmodern input::placeholder{color:#a9b2d6}.mkmodern .ctools .btn.ghost{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12);color:#f4f1e6}\n"+
     ".mkmodern>.btn{background:linear-gradient(145deg,#f2c14e,#d99a26);color:#231a02;box-shadow:0 10px 26px rgba(242,193,78,.32)}\n"+
     "body:has(.mkmodern) .brand{color:#f2c14e}body:has(.mkmodern) .bar .btn.ghost{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12);color:#f4f1e6}\n";
+
+  /* الشكل رقم أربعة: navy base of shape 3 + rich glowing per-game home cards, CSS only */
+  var NAVY4=
+    ".card:has(>.btn.game){background:transparent;border:0;box-shadow:none;padding:0}\n"+
+    ".btn.game{position:relative;overflow:hidden;border-radius:22px;padding:26px 18px 22px;color:#fff;border:1.5px solid rgba(255,255,255,.35);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:8px;transition:transform .15s}\n"+
+    ".btn.game:active{transform:scale(.985)}\n"+
+    ".btn.game::before{content:\"\";position:absolute;inset:0;background:radial-gradient(320px 140px at 50% -20%,rgba(255,255,255,.38),transparent 65%);pointer-events:none}\n"+
+    ".btn.game .ico{width:76px;height:76px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:42px;background:rgba(255,255,255,.20);border:2px solid rgba(255,255,255,.55);box-shadow:0 0 0 6px rgba(255,255,255,.10),0 10px 24px rgba(0,0,0,.35);position:relative}\n"+
+    ".btn.game h2{color:#fff !important;font-size:30px;font-weight:900;text-shadow:0 2px 10px rgba(0,0,0,.45);position:relative}\n"+
+    ".btn.game p,.btn.game .sub{color:rgba(255,255,255,.94);font-size:16px;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.4);position:relative}\n"+
+    ".btn.game .newbadge{background:#fff;color:#d81f3e;box-shadow:0 6px 18px rgba(0,0,0,.35);position:relative}\n"+
+    "#g1{background:linear-gradient(150deg,#0ea5b7,#155e9e 55%,#123a7a);box-shadow:0 16px 36px rgba(14,165,183,.42),inset 0 1px 0 rgba(255,255,255,.4)}\n"+
+    "#g2{background:linear-gradient(150deg,#f0568b,#a832c9 55%,#5b21b6);box-shadow:0 16px 36px rgba(214,51,160,.42),inset 0 1px 0 rgba(255,255,255,.4)}\n"+
+    "#g5{background:linear-gradient(150deg,#3a3f52,#171a26 55%,#000);border-color:rgba(242,193,78,.65);box-shadow:0 16px 36px rgba(242,193,78,.28),inset 0 1px 0 rgba(242,193,78,.5)}\n"+
+    "#g5 h2{color:#f2c14e !important}\n"+
+    "#g6{background:linear-gradient(150deg,#ff7a45,#e5484d 55%,#8f1220);box-shadow:0 16px 36px rgba(229,72,77,.48),inset 0 1px 0 rgba(255,255,255,.4)}\n"+
+    "#g3{background:linear-gradient(150deg,#22c55e,#0d9488 55%,#115e59);box-shadow:0 16px 36px rgba(34,197,94,.40),inset 0 1px 0 rgba(255,255,255,.4)}\n"+
+    "#g4{background:linear-gradient(150deg,#6366f1,#4338ca 55%,#1e1b4b);box-shadow:0 16px 36px rgba(99,102,241,.45),inset 0 1px 0 rgba(255,255,255,.4)}\n"+
+    ".btn,.b,.mkr-b{border-radius:16px}.btn.ghost,.b.g,.mkr-b.g{border-radius:16px}\n"+
+    "input,textarea,select{border-radius:14px}.card,.c,.stage,.mkr-c{border-radius:20px}\n";
   function css(t){
     var f=full(t);
     var pc=pulseColor(pulseNow());
     var out="/* mkTheme */\n:root,:root:not([data-theme=\"light\"]){--mk-pulse:"+pc.c+";--mk-pulse-light:"+pc.light+";--mk-pulse-dark:"+pc.dark+";--mk-pulse-ink:"+pc.ink+";--mk-pulse-rgb:"+pc.rgb+";--bg:"+f.bg+";--card:"+f.card+";--ink:"+f.ink+";--mut:"+f.mut+";--line:"+f.line+";--soft:"+f.soft+";--acc:"+f.acc+";--acc-ink:"+f.accInk+";--hot:"+f.hot+";--hot-ink:"+f.accInk+";--gold:"+(f.dark?f.acc:"#caa339")+";--warn:"+(f.dark?f.acc:"#a85f00")+";--cd:"+f.card+";--tx:"+f.ink+";--mu:"+f.mut+";--ac:"+f.acc+";color-scheme:"+(f.dark?"dark":"light")+"}\n"+
       "body{background:var(--bg);color:var(--ink)}.btn{font-weight:800}.btn.ghost{background:var(--soft);border-color:var(--line);color:var(--ink)}.card.gift{border:2px solid var(--acc)}.btn.game p,.btn.game .sub{color:var(--acc-ink)}.b{color:var(--acc-ink);font-weight:800}\n";
     if(f.id==="navy")out+=NAVY;
+    if(f.id==="navy4")out+=NAVY+NAVY4;
     return out;
   }
   var cur=(function(){try{var o=JSON.parse(localStorage.getItem(KEY)||"null");if(o&&o.id)return o}catch(e){}return {id:"purple"}})();
@@ -1126,6 +1148,7 @@ function bcBox(){
    player sees it on next opening; nobody playing now is interrupted. */
 function gameLookNow(){
   var t=(ADM.theme||MKTHEME.cur()||{}).id,l=ADM.look||lookNow();
+  if(t==="navy4")return 4;
   if(t==="navy")return 3;
   if(t==="purple"&&l==="classic")return 2;
   if(t==="purple")return 1;
@@ -1138,12 +1161,13 @@ function gameLookBox(){
   var opts=[
     [1,LT("الشكل رقم واحد","Vorm nummer één"),LT("البنفسجي والأصفر الحالي","Huidig paars & geel"),"#3b1a78","#ffd75e","#6b49b8"],
     [2,LT("الشكل رقم اثنين","Vorm nummer twee"),LT("الشكل السابق","Vorige vorm"),"#4b2a8f","#ffd75e","#6b49b8"],
-    [3,LT("الشكل رقم ثلاثة","Vorm nummer drie"),LT("الكحلي والذهبي والكريمي","Marine, goud & crème"),"#0d1226","#f2c14e","#33406e"]
+    [3,LT("الشكل رقم ثلاثة","Vorm nummer drie"),LT("الكحلي والذهبي والكريمي","Marine, goud & crème"),"#0d1226","#f2c14e","#33406e"],
+    [4,LT("الشكل رقم أربعة","Vorm nummer vier"),LT("الكحلي وبطاقات ملوّنة متوهجة","Marine & gloeiende kleurkaarten"),"#0d1226","#ff8fb8","#e5484d"]
   ];
   var h=hd+'<p class="note">'+esc(LT("اختيار خاص بك كمالك، يظهر هنا فقط. واحد فقط مختار، ويُطبَّق على الموقع كله والألعاب الست عند فتحها، دون مقاطعة من يلعب الآن.","Alleen jouw keuze als eigenaar, alleen hier zichtbaar. Eén vorm gekozen, voor de hele site en alle zes spellen bij het openen, zonder lopende spelers te storen."))+'</p><div class="row" style="justify-content:stretch">';
   opts.forEach(function(o){
     var on=cur===o[0];
-    h+='<button data-act="gamelookpick" data-t="'+o[0]+'" aria-pressed="'+on+'" style="flex:1 1 30%;min-height:64px;border-radius:12px;cursor:pointer;font:800 15px var(--f-body);background:'+o[3]+';color:'+o[4]+';border:3px solid '+(on?'var(--acc)':o[5])+'">'+(on?'✓ ':'')+esc(o[1])+'<br><small style="font-weight:600">'+esc(o[2])+'</small></button>';
+    h+='<button data-act="gamelookpick" data-t="'+o[0]+'" aria-pressed="'+on+'" style="flex:1 1 44%;min-height:64px;border-radius:12px;cursor:pointer;font:800 15px var(--f-body);background:'+o[3]+';color:'+o[4]+';border:3px solid '+(on?'var(--acc)':o[5])+'">'+(on?'✓ ':'')+esc(o[1])+'<br><small style="font-weight:600">'+esc(o[2])+'</small></button>';
   });
   h+='</div>';
   if(!cur)h+='<p class="note">'+esc(LT("اللون الحالي مختار من «ألوان الموقع» تحت، اضغط شكلاً هنا لاعتماده.","De huidige kleur komt uit Sitekleuren hieronder; tik hier op een vorm om die te kiezen."))+'</p>';
@@ -1152,7 +1176,7 @@ function gameLookBox(){
   return h+'</div>';
 }
 function saveGameLook(n){
-  var map={1:{theme:{id:"purple"},look:"modern"},2:{theme:{id:"purple"},look:"classic"},3:{theme:{id:"navy"},look:"modern"}};
+  var map={1:{theme:{id:"purple"},look:"modern"},2:{theme:{id:"purple"},look:"classic"},3:{theme:{id:"navy"},look:"modern"},4:{theme:{id:"navy4"},look:"modern"}};
   var m=map[n];if(!m)return;
   MKTHEME.set(m.theme);ADM.theme=m.theme;
   try{localStorage.setItem("mk_look",m.look)}catch(e){}
