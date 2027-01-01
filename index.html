@@ -88,6 +88,7 @@ body{background:#3b1a78;color:#ffd75e}
   <div class="card"><button class="btn game" id="g5"><span class="ico">🎩</span><h2 id="n5"></h2><p id="d5"></p><span class="newbadge" id="nb5"></span></button></div>   <div class="card"><button class="btn game" id="g6"><span class="ico">🚫</span><h2 id="n6"></h2><p id="d6"></p><span class="newbadge" id="nb6"></span></button></div>
   <div class="card"><button class="btn game" id="g3"><span class="ico">🎂</span><h2 id="n3"></h2><p id="d3"></p></button></div>
   <div class="card"><button class="btn game" id="g4"><span class="ico">🤫</span><h2 id="n4"></h2><p id="d4"></p></button></div>
+  <div class="card"><button class="btn game" id="g7ext"><span class="ico">🎨</span><h2 id="n7"></h2><p id="d7"></p><p id="tb7" style="margin:2px 0 0;font-size:.85em;opacity:.85"></p><span class="newbadge" id="nb7"></span></button></div>
   <p class="sign" id="sg"></p>
 </div>
 <div id="play">
@@ -436,10 +437,10 @@ var MKRULES=(function(){
 /* ===== Supabase (control panel project). Leave empty to disable logging and locks. ===== */
 var SB_URL="https://fkvnhdvhytijboqesabd.supabase.co",SB_KEY="sb_publishable_bCiEJwqeUS-TziLEUuHRbQ_vGP75txp";
 var ON=!!(SB_URL&&SB_KEY);
-var GN={g1:{ar:"برا السالفة",nl:"Buitenstaander"},g2:{ar:"الغمزة الخفية",nl:"De Geheime Knipoog"},g3:{ar:"كم تعرفني؟",nl:"Hoe goed ken je mij?"},g4:{ar:"اعترافات مجهولة",nl:"Anonieme bekentenissen"},g5:{ar:"المافيا",nl:"Maffia"},g6:{ar:"الكلمات الممنوعة",nl:"Verboden Woorden"}};
+var GN={g1:{ar:"برا السالفة",nl:"Buitenstaander"},g2:{ar:"الغمزة الخفية",nl:"De Geheime Knipoog"},g3:{ar:"كم تعرفني؟",nl:"Hoe goed ken je mij?"},g4:{ar:"اعترافات مجهولة",nl:"Anonieme bekentenissen"},g5:{ar:"المافيا",nl:"Maffia"},g6:{ar:"الكلمات الممنوعة",nl:"Verboden Woorden"},g7:{ar:"سلسلة الرسم",nl:"Tekenketen"}};
 var TXT={
-  ar:{wt:"أهلاً وسهلاً بكم في ألعاب مالك الخياط",ws:"اختر اللعبة",d1:"من هو الدخيل بينكم؟",d2:"لعبة الأدوار السرية",d3:"من يعرف صاحب المناسبة أكثر؟",d4:"خمّنوا من كتب الاعتراف",d5:"من المافيا بينكم؟",d6:"اشرح دون الكلمات الممنوعة",nb5:"",nb6:"جديد",back:"← الرئيسية",exitroom:"🚪 خروج من الغرفة",lg:"NL",sg:"مع تحيات مالك الخياط",lk:"اللعبة مقفلة من قبل مالك الخياط"},
-  nl:{wt:"Welkom bij de spellen van Malek Alkhyat",ws:"Kies een spel",d1:"Wie is de buitenstaander?",d2:"Het spel van de geheime rollen",d3:"Wie kent de jarige het best?",d4:"Raad wie de bekentenis schreef",d5:"Wie is de maffia?",d6:"Leg uit zonder de verboden woorden",nb5:"",nb6:"Nieuw",back:"← Start",exitroom:"🚪 Kamer verlaten",lg:"عربي",sg:"Met groeten van Malek Alkhyat",lk:"Het spel is gesloten door Malek Alkhyat"}
+  ar:{wt:"أهلاً وسهلاً بكم في ألعاب مالك الخياط",ws:"سبع ألعاب جماعية · اختر اللعبة",d1:"من هو الدخيل بينكم؟",d2:"لعبة الأدوار السرية",d3:"من يعرف صاحب المناسبة أكثر؟",d4:"خمّنوا من كتب الاعتراف",d5:"من المافيا بينكم؟",d6:"اشرح دون الكلمات الممنوعة",n7:"سلسلة الرسم",d7:"ارسم وخمّن وتابع السلسلة",tb7:"تحت التجربة",nb5:"",nb6:"جديد",nb7:"جديد",back:"← الرئيسية",exitroom:"🚪 خروج من الغرفة",lg:"NL",sg:"مع تحيات مالك الخياط",lk:"اللعبة مقفلة من قبل مالك الخياط"},
+  nl:{wt:"Welkom bij de spellen van Malek Alkhyat",ws:"Zeven groepsspellen · Kies een spel",d1:"Wie is de buitenstaander?",d2:"Het spel van de geheime rollen",d3:"Wie kent de jarige het best?",d4:"Raad wie de bekentenis schreef",d5:"Wie is de maffia?",d6:"Leg uit zonder de verboden woorden",n7:"Tekenketting",d7:"Teken, raad en volg de ketting",tb7:"In testfase",nb5:"",nb6:"Nieuw",nb7:"Nieuw",back:"← Start",exitroom:"🚪 Kamer verlaten",lg:"عربي",sg:"Met groeten van Malek Alkhyat",lk:"Het spel is gesloten door Malek Alkhyat"}
 };
 var AT={
   ar:{title:"لوحة التحكم",look:"شكل شاشة الفئات",looknote:"اختيار خاص بك كمالك، يظهر هنا فقط. يُطبَّق على شاشة اختيار الفئات في «برا السالفة» عند فتح اللعبة.",lookmodern:"الشكل الحديث",lookclassic:"الشكل السابق",lookerr:"طُبّق على جهازك فقط ولم يُحفظ على الخادم — شغّل ملف extras_v7.sql في Supabase ثم أعد المحاولة.",pulse:"لون نبض المجموعات المتوفرة",pulsenote:"اختيار خاص بك كمالك، يظهر هنا فقط. يُطبَّق على المجموعات النابضة في «الانضمام إلى مجموعة» عند جميع اللاعبين.",pulseerr:"طُبّق على جهازك فقط ولم يُحفظ على الخادم — شغّل ملف extras_v8.sql في Supabase ثم أعد المحاولة.",theme:"ألوان الموقع",themenote:"اضغط على لون ليُطبَّق فوراً على الصفحة الرئيسية وكل الألعاب، ويراه اللاعبون عند فتح الموقع.",themecustom:"لون مخصّص",thbg:"الخلفية",thacc:"التمييز (الأزرار)",think:"النص",thapply:"تطبيق اللون المخصّص",themeerr:"طُبّق على جهازك فقط ولم يُحفظ على الخادم — شغّل ملف extras_v5.sql في Supabase ثم أعد المحاولة.",pw:"كلمة السر",login:"دخول",bad:"كلمة السر خاطئة",net:"تعذّر الاتصال",off:"غير مفعّلة: لم يُضف رابط Supabase والمفتاح في الملف.",close:"إغلاق",locks:"قفل الألعاب",locked:"مقفلة",open:"مفتوحة",lock:"قفل",unlock:"فتح",lockall:"قفل الكل",unlockall:"فتح الكل",report:"تقرير اللاعبين",clear:"مسح البيانات",sure:"مسح كل بيانات اللاعبين؟",name:"الاسم",game:"اللعبة",time:"الوقت",all:"الكل",none:"لا توجد بيانات",count:"عدد السجلات",qreport:"تقرير كم تعرفني",qclear:"مسح تقارير كم تعرفني",qsure:"مسح كل تقارير لعبة كم تعرفني؟",qhost:"المنظّم",qtitle:"المناسبة",qwinner:"الفائز",pen:"العقوبات",preview:"معاينة",bc:"رسالة فورية لكل الشاشات",bcon:"النص العربي",bcnl:"النص الهولندي",bcmin:"المدة (دقائق)",bcsend:"إرسال الآن",bcstop:"إيقاف الرسالة",bcactive:"رسالة فعّالة الآن",bcnone:"لا توجد رسالة حالياً",bcdismiss:"إخفاء",limits:"حدّ اللاعبين لكل لعبة",limitsave:"حفظ الحدود",limitnote:"الحد في «الغمزة الخفية» يبقى 30 داخل قاعدة البيانات مهما غيّرته هنا.",backup:"نسخة احتياطية",backupdl:"تنزيل نسخة احتياطية (JSON)",penmin:"النسبة التي تحتها تبدأ العقوبات (%)",pensave:"حفظ العقوبات",penhint:"عقوبة في كل سطر. للغتين اكتب: العربي | Nederlands. اترك القائمة فارغة لاستخدام الجاهزة.",lv1:"خفيفة",lv2:"متوسطة",lv3:"قوية",lv4:"الأقصى",cf:"تقرير الاعترافات",cfclear:"مسح كل تقارير الاعترافات",cfdel:"حذف",cfsure:"مسح هذا التقرير؟",cfmode:"الوضع",rooms:"الغرف المحفوظة",rlabel:"اسم أو وصف الغرفة (مثل: غرفة هناء)",rnew:"إنشاء غرفة محفوظة",rnone:"لا توجد غرف محفوظة بعد.",rqn:"سؤال",rupd:"آخر حفظ",rnever:"لم تُحفظ بعد",rview:"عرض",rhide:"إخفاء",redit:"تعديل",rdel:"حذف",rsure:"حذف هذه الغرفة؟",rcopy:"نسخ الكود",rcopied:"تم النسخ",rerr:"تعذّر تحميل الغرف. شغّل أمر SQL الجديد.",rempty:"لا توجد أسئلة",gift:"رسالة الإهداء",gon:"إظهار الرسالة في اللعبة",gar:"النص العربي",gnl:"النص الهولندي",gsave:"حفظ الرسالة",gsaved:"تم الحفظ ✓",qdet:"التفاصيل",qcode:"الكود",qplayersl:"اللاعبون",qnoans:"لم تُسجَّل إجابات",qplayers:"عدد اللاعبين",reports:"تقارير الألعاب",refresh:"تحديث التقارير",host:"منشئ الغرفة",winner:"الفائز",players:"المشاركون",details:"التفاصيل",legacy:"سجل دخول قديم — لا نتائج محفوظة",unknownhost:"غير معروف",sqlneed:"تقارير برا السالفة والغمزة المفصّلة تحتاج تشغيل extras_v9.sql في Supabase مرة واحدة.",sessions:"لعبة",round:"الجولة",word:"الكلمة السرية",outsider:"الدخيل",answers:"ردود اللاعبين",questions:"الأسئلة"},
@@ -562,6 +563,7 @@ var MKTHEME=(function(){
     "#g6{background:linear-gradient(150deg,#ff7a45,#e5484d 55%,#8f1220);box-shadow:0 16px 36px rgba(229,72,77,.48),inset 0 1px 0 rgba(255,255,255,.4)}\n"+
     "#g3{background:linear-gradient(150deg,#22c55e,#0d9488 55%,#115e59);box-shadow:0 16px 36px rgba(34,197,94,.40),inset 0 1px 0 rgba(255,255,255,.4)}\n"+
     "#g4{background:linear-gradient(150deg,#6366f1,#4338ca 55%,#1e1b4b);box-shadow:0 16px 36px rgba(99,102,241,.45),inset 0 1px 0 rgba(255,255,255,.4)}\n"+
+    "#g7ext{background:linear-gradient(150deg,#f59e0b,#ec4899 55%,#7c3aed);box-shadow:0 16px 36px rgba(236,72,153,.42),inset 0 1px 0 rgba(255,255,255,.4)}\n"+
     ".btn,.b,.mkr-b{border-radius:16px}.btn.ghost,.b.g,.mkr-b.g{border-radius:16px}\n"+
     "input,textarea,select{border-radius:14px}.card,.c,.stage,.mkr-c{border-radius:20px}\n";
   function css(t){
@@ -594,6 +596,9 @@ function syncTheme(){return rpc("theme_get").then(function(o){if(o&&o.id)MKTHEME
 function syncLook(){return rpc("cfg_get",{p_k:"catlook"}).then(function(o){if(o==="classic"||o==="modern"){try{localStorage.setItem("mk_look",o)}catch(e){}}}).catch(function(){})}
 function syncPulse(){return rpc("cfg_get",{p_k:"joinpulse"}).then(function(o){if(pulseColor(o).id===o){try{localStorage.setItem("mk_pulse",o)}catch(e){}MKTHEME.apply()}}).catch(function(){})}
 syncTheme();syncLook();syncPulse();
+var DC_TRIAL=true;try{DC_TRIAL=localStorage.getItem("mk_dc_trial")!=="off"}catch(e){}
+function syncTrial(){return rpc("cfg_get",{p_k:"dc_trial"}).then(function(o){if(o==="off"||o==="on"){DC_TRIAL=o==="on";try{localStorage.setItem("mk_dc_trial",o)}catch(e){}draw()}}).catch(function(){})}
+syncTrial();
 function showBirthday(text){
   text=String(text||"").trim().slice(0,120);if(!text||document.getElementById("mkBirthday"))return;
   var d=document.createElement("div");d.id="mkBirthday";
@@ -653,7 +658,8 @@ function loadLocks(){
 function draw(){
   var t=TXT[L],h=document.documentElement;
   h.lang=L;h.dir=L==="ar"?"rtl":"ltr";
-  ["wt","ws","d1","d2","d3","d4","d5","d6","nb5","nb6","sg"].forEach(function(k){$(k).textContent=t[k]});
+  ["wt","ws","d1","d2","d3","d4","d5","d6","n7","d7","tb7","nb5","nb6","nb7","sg"].forEach(function(k){$(k).textContent=t[k]});
+  $("tb7").style.display=(typeof DC_TRIAL==="undefined"||DC_TRIAL)?"":"none";
   $("n1").textContent=GN.g1[L];$("n2").textContent=GN.g2[L];$("n3").textContent=GN.g3[L];$("n4").textContent=GN.g4[L];$("n5").textContent=GN.g5[L];$("n6").textContent=GN.g6[L];
   $("lg").textContent=t.lg;$("back").textContent=t.back;$("exitroom").textContent=t.exitroom;$("lkt").textContent=t.lk;
   $("gt").textContent=cur?GN[cur][L]:"";
@@ -693,6 +699,10 @@ $("g3").onclick=function(){openGame("g3")};
 $("g4").onclick=function(){openGame("g4")};
 $("g5").onclick=function(){openGame("g5")};
 $("g6").onclick=function(){openGame("g6")};
+/* سلسلة الرسم: غرفها على Google/Firebase، وتظهر هنا بطاقة سابعة؛ ملفها منفصل في drawing-chain/. */
+var DRAWING_CHAIN_URL="drawing-chain/";
+$("g7ext").onclick=function(){var nm="";try{nm=(localStorage.getItem("bs_name")||"").trim();if(!nm){var gm=JSON.parse(localStorage.getItem("gm")||"null");nm=((gm&&gm.name)||"").trim()}}catch(e){}
+  window.location.href=DRAWING_CHAIN_URL+"?lang="+L+(nm?"&name="+encodeURIComponent(nm.slice(0,24)):"")};
 $("back").onclick=goHome;
 $("exitroom").onclick=exitRoom;
 
@@ -873,7 +883,7 @@ function giftBox(){
 }
 
 function repSessions(){
-  var out={g1:[],g2:[],g3:[],g4:[],g5:[],g6:[]};
+  var out={g1:[],g2:[],g3:[],g4:[],g5:[],g6:[],g7:[]};
   (ADM.grows||[]).forEach(function(r){if(out[r.game])out[r.game].push({id:"n"+r.id,rid:r.id,ts:r.ts,host:r.host,code:r.code,data:r.data||{},kind:"new"})});
   (ADM.qrows||[]).forEach(function(r){out.g3.push({id:"q"+r.id,ts:r.ts,host:r.host,code:r.code,data:r.data||{},kind:"q",title:r.title,raw:r})});
   (ADM.cf||[]).forEach(function(r){out.g4.push({id:"c"+r.id,ts:r.ts,host:r.host,code:r.code,data:r.data||{},kind:"cf",raw:r})});
@@ -1060,7 +1070,7 @@ function reportsBox(){
   if(ADM.repDelErr)h+='<p class="err">'+esc(LT("تعذّر المسح. شغّل extras_v9.sql في Supabase الألعاب ثم حاول من جديد.","Wissen mislukt. Voer extras_v9.sql uit in de games-Supabase en probeer opnieuw."))+'</p>';
   if(!ADM.rows&&!ADM.qrows&&!ADM.cf&&!ADM.grows)return h+'</div>';
   var all=repSessions();
-  ["g1","g2","g5","g6","g3","g4"].forEach(function(g){
+  ["g1","g2","g5","g6","g3","g4","g7"].forEach(function(g){
     var list=all[g],open=ADM.repGame===g;
     h+='<div class="row"><button class="sec-h" style="flex:1" data-act="repgame" data-g="'+g+'"><h3>'+esc(GN[g][L])+' ('+list.length+' '+esc(A("sessions"))+')</h3><span>'+(open?'▲':'▼')+'</span></button>'+(list.length?repDelBtn("game:"+g,g,true):'')+'</div>';
     if(!open)return;
@@ -1097,7 +1107,7 @@ function panel(){
     h+='<div class="row"><span>'+esc(GN[g][L])+' — <b>'+esc(l?A("locked"):A("open"))+'</b>'+(LIVE&&LIVE[g]>0?' \u00b7 \u{1F7E2} '+LIVE[g]:'')+'</span><button class="btn ghost sm" data-act="preview" data-g="'+g+'">'+esc(A("preview"))+'</button><button class="btn sm'+(l?'':' ghost')+'" data-act="lock" data-g="'+g+'" data-v="'+(l?0:1)+'">'+esc(l?A("unlock"):A("lock"))+'</button></div>';
   });
   h+='<div class="row"><button class="btn sm" data-act="lockall" data-v="1">'+esc(A("lockall"))+'</button><button class="btn ghost sm" data-act="lockall" data-v="0">'+esc(A("unlockall"))+'</button></div></div>';
-  h+=birthdayBox()+rulesAdmBox()+giftBox()+penBox()+roomsBox()+bcBox()+limitsBox()+gameLookBox()+themeBox()+lookBox()+backupBox();
+  h+=birthdayBox()+trialBox()+rulesAdmBox()+giftBox()+penBox()+roomsBox()+bcBox()+limitsBox()+gameLookBox()+themeBox()+lookBox()+backupBox();
   h+=usersBox()+reportsBox();
   h+='<button class="btn ghost" data-act="clear">'+esc(A("clear"))+'</button><button class="btn ghost" data-act="close">'+esc(A("close"))+'</button>';
   admShow(h);
@@ -1293,6 +1303,28 @@ function saveBirthday(){
     setTimeout(function(){ADM.bdaymsg=0;if($("adm").classList.contains("on"))panel()},2500);
   });
 }
+function trialBox(){
+  var hd='<div class="card"><button class="sec-h" data-act="sec" data-g="dctrial"><h3>'+esc(LT("سلسلة الرسم: تحت التجربة","Tekenketting: in testfase"))+'</h3><span>'+(ADM.open.dctrial?'\u25b2':'\u25bc')+'</span></button>';
+  if(!ADM.open.dctrial)return hd+'</div>';
+  var on=ADM.dctrial!==false;
+  var h=hd+'<p class="note">'+esc(LT("نص «تحت التجربة» تحت بطاقة سلسلة الرسم في قائمة الألعاب. أوقفه متى شئت فيختفي عند الجميع.","De tekst onder de Tekenketting-kaart. Zet hem uit en hij verdwijnt voor iedereen."))+'</p>';
+  h+='<div class="row"><span>'+esc(on?LT("ظاهر الآن","Nu zichtbaar"):LT("مخفي الآن","Nu verborgen"))+'</span><button class="btn sm'+(on?' ghost':'')+'" data-act="dctrial" data-v="'+(on?0:1)+'">'+esc(on?LT("إخفاؤه","Verbergen"):LT("إظهاره","Tonen"))+'</button></div>';
+  if(ADM.dcmsg)h+='<p class="okm">'+esc(A("gsaved"))+'</p>';
+  if(ADM.dcerr)h+='<p class="err">'+esc(LT("تعذّر الحفظ المركزي. شغّل extras_v14.sql في Supabase الألعاب مرة واحدة ثم حاول.","Centraal opslaan mislukt. Voer extras_v14.sql één keer uit in de games-Supabase."))+'</p>';
+  return h+'</div>';
+}
+function loadTrial(){return rpc("cfg_get",{p_k:"dc_trial"}).then(function(o){ADM.dctrial=o!=="off"}).catch(function(){ADM.dctrial=DC_TRIAL})}
+function saveTrial(on){
+  ADM.dctrial=on;DC_TRIAL=on;ADM.dcmsg=0;ADM.dcerr=0;
+  try{localStorage.setItem("mk_dc_trial",on?"on":"off")}catch(e){}
+  draw();panel();
+  return rpc("adm_cfg_set",{p:PW,p_k:"dc_trial",p_v:on?"on":"off"})
+    .then(function(){return rpc("cfg_get",{p_k:"dc_trial"})})
+    .then(function(o){if(o!==(on?"on":"off"))throw 0;ADM.dcmsg=1})
+    .catch(function(){ADM.dcerr=1})
+    .then(function(){if($("adm").classList.contains("on"))panel();
+      setTimeout(function(){ADM.dcmsg=0;if($("adm").classList.contains("on"))panel()},2500);});
+}
 function limitsBox(){
   var lim=ADM.limits||{g1:30,g2:30,g5:20,g6:20,g3:30,g4:30};
   var hd='<div class="card"><button class="sec-h" data-act="sec" data-g="limits"><h3>'+esc(A("limits"))+'</h3><span>'+(ADM.open.limits?'\u25b2':'\u25bc')+'</span></button>';
@@ -1337,7 +1369,7 @@ $("adm").addEventListener("click",function(e){
     var pw=($("apw")||{}).value||"";if(!pw)return;
     rpc("chk",{p:pw}).then(function(ok){
       if(ok!==true){askPw("bad");return}
-      PW=pw;lockChannel();return refreshLocks().then(loadRules).then(loadRooms).then(loadGift).then(loadPen).then(loadCf).then(loadBc).then(loadLimits).then(loadTheme).then(loadLook).then(loadPulse).then(loadBirthday).then(pollLive).then(panel);
+      PW=pw;lockChannel();return refreshLocks().then(loadRules).then(loadRooms).then(loadGift).then(loadPen).then(loadCf).then(loadBc).then(loadLimits).then(loadTheme).then(loadLook).then(loadPulse).then(loadBirthday).then(loadTrial).then(pollLive).then(panel);
     }).catch(function(){askPw("net")});
   }else if(a==="lock"){setLock(g,v).then(refreshLocks).then(panel).catch(function(){})}
   else if(a==="lockall"){setLock("g1",v).then(function(){return setLock("g2",v)}).then(function(){return setLock("g3",v)}).then(function(){return setLock("g4",v)}).then(function(){return setLock("g5",v)}).then(function(){return setLock("g6",v)}).then(refreshLocks).then(panel).catch(function(){})}
@@ -1400,7 +1432,7 @@ $("adm").addEventListener("click",function(e){
   else if(a==="gamelookpick"){saveGameLook(+b.getAttribute("data-t"))}
   else if(a==="lookpick"){saveLook(b.getAttribute("data-t"))}
   else if(a==="pulsepick"){savePulse(b.getAttribute("data-t"))}
-  else if(a==="bdaysave"){saveBirthday()}
+  else if(a==="bdaysave"){saveBirthday()} else if(a==="dctrial"){saveTrial(v)}
   else if(a==="bcsend"){
     var mins=Math.min(120,Math.max(1,+$("bcmins").value||5));
     var bv={on:true,ar:$("bcar").value.slice(0,300),nl:$("bcnl").value.slice(0,300),until:Date.now()+mins*60000};

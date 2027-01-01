@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>سلسلة الرسم — ألعاب مالك الخياط</title>
+<style>
+:root{--bg:#0d1530;--card:#16204a;--card2:#1d2a5e;--text:#f5f1e6;--muted:#b9c0dd;--gold:#e8b93e;--accent:#3ec6e0;--danger:#ff7a7a}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:linear-gradient(180deg,#0a1128,var(--bg));color:var(--text);min-height:100vh}
+header{text-align:center;padding:22px 16px 6px}
+header h1{margin:0;font-size:2rem;color:var(--gold)}
+header p{color:var(--muted);margin:6px 0 0}
+main{max-width:640px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid #2b3a7d;border-radius:18px;padding:18px;margin-bottom:16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.hidden{display:none!important}
+label{display:block;margin:12px 0;color:var(--muted)}
+input,select,textarea{width:100%;margin-top:6px;padding:12px;border-radius:12px;border:1px solid #35468c;background:#0f183d;color:var(--text);font-size:1.05rem}
+button{padding:12px 18px;border:0;border-radius:12px;background:var(--card2);color:var(--text);font-size:1rem;cursor:pointer;margin:6px 0}
+button:active{transform:scale(.98)}
+button.primary{background:var(--gold);color:#231a00;font-weight:700;width:100%}
+button.small{padding:8px 12px;font-size:.9rem}
+button:disabled{opacity:.45;cursor:default}
+hr{border:0;border-top:1px solid #2b3a7d;margin:18px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.between{justify-content:space-between}
+.muted{color:var(--muted);font-size:.92rem}
+.error{color:var(--danger);min-height:1.2em}
+.status{font-size:1.1rem;text-align:center;margin:16px 0}
+.timer{text-align:center;font-size:1.6rem;color:var(--accent);font-weight:700;margin:4px 0}
+.prompt{font-size:1.7rem;font-weight:800;text-align:center;color:var(--gold);margin:10px 0}
+#playersList{list-style:none;padding:0;margin:8px 0}
+#playersList li{padding:9px 12px;background:#101a42;border-radius:10px;margin:6px 0;display:flex;justify-content:space-between}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#5a6aa8;margin-inline-end:8px}
+.dot.on{background:#39d98a}
+canvas{width:100%;aspect-ratio:1;background:#fff;border-radius:14px;touch-action:none;display:block}
+img.drawing{width:100%;border-radius:14px;background:#fff;display:block}
+.colorBtn{width:40px;height:40px;border-radius:50%;border:3px solid transparent;padding:0}
+.colorBtn.sel{border-color:#fff}
+.chainStep{background:#101a42;border-radius:14px;padding:12px;margin:12px 0}
+.chainStep .who{color:var(--muted);margin-bottom:8px}
+.chainStep .guess{font-size:1.5rem;font-weight:700;text-align:center}
+.chainStep.winner{outline:3px solid var(--gold)}
+.voteBtn{width:100%}
+
+</style>
+</head>
+<body>
+<header>
+  <h1>🎨 سلسلة الرسم</h1>
+  <p>كلمة واحدة سهلة، رسم، تخمين، ثم رسم التخمين… والضحك في النهاية</p>
+</header>
+
+<main>
+  <!-- الإعداد: يظهر فقط قبل ربط مشروع Firebase -->
+  <section id="setup" class="card hidden">
+    <h2>ربط قسم Google</h2>
+    <p>هذه اللعبة منفصلة عن الألعاب الست، وتعمل على مشروع Firebase الخاص بها.
+       الصق هنا إعدادات تطبيق الويب من مشروعك (ليست كلمة سر) مرة واحدة على هاتفك،
+       وسيحمل رابط الدعوة الإعدادات لبقية اللاعبين.</p>
+    <textarea id="configInput" rows="7" dir="ltr" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
+    <button id="saveConfig" class="primary">حفظ والبدء</button>
+    <p class="muted">لا ترسل أي مفتاح أو كلمة سر في المحادثة. الخطوات الكاملة في ملف README.</p>
+    <hr>
+    <button id="demoBtn1">تجربة فورية على هاتف واحد (من دون Firebase)</button>
+  </section>
+
+  <!-- الرئيسية -->
+  <section id="home" class="card hidden">
+    <label>اسمك
+      <input id="nameInput" maxlength="24" placeholder="مثال: مالك" autocomplete="name">
+    </label>
+    <h2>إنشاء غرفة</h2>
+    <label>فئة الكلمات (يختارها منشئ الغرفة)
+      <select id="categorySelect"></select>
+    </label>
+    <label>مؤقّت كل دور
+      <select id="timerSelect">
+        <option value="0">من دون مؤقّت</option>
+        <option value="60">60 ثانية</option>
+        <option value="90">90 ثانية</option>
+      </select>
+    </label>
+    <button id="createRoom" class="primary">إنشاء الغرفة</button>
+    <hr>
+    <h2>الانضمام لغرفة</h2>
+    <label>رمز الغرفة
+      <input id="joinCode" maxlength="5" dir="ltr" style="text-transform:uppercase" placeholder="ABCDE">
+    </label>
+    <button id="joinRoom">انضمام</button>
+    <hr>
+    <button id="demoBtn2">تجربة على هاتف واحد</button>
+    <p id="homeError" class="error"></p>
+  </section>
+
+  <!-- الغرفة -->
+  <section id="room" class="card hidden">
+    <div class="row between">
+      <div>رمز الغرفة: <strong id="roomCode" dir="ltr"></strong></div>
+      <button id="copyInvite" class="small">نسخ رابط الدعوة</button>
+    </div>
+    <p class="muted" id="roomMeta"></p>
+    <h3>اللاعبون</h3>
+    <ul id="playersList"></ul>
+
+    <div id="hostControls" class="hidden">
+      <label>فئة الكلمات
+        <select id="roomCategory"></select>
+      </label>
+      <label>مؤقّت كل دور
+        <select id="roomTimer">
+          <option value="0">من دون مؤقّت</option>
+          <option value="60">60 ثانية</option>
+          <option value="90">90 ثانية</option>
+        </select>
+      </label>
+      <button id="startRound" class="primary">ابدأ الجولة</button>
+    </div>
+
+    <p id="statusText" class="status"></p>
+    <p id="timerText" class="timer hidden"></p>
+
+    <!-- دوري -->
+    <div id="turnArea" class="hidden">
+      <h3 id="promptTitle"></h3>
+      <p id="promptText" class="prompt"></p>
+      <img id="promptDrawing" class="drawing hidden" alt="رسم اللاعب السابق">
+      <div id="drawTools" class="hidden">
+        <canvas id="canvas" width="600" height="600"></canvas>
+        <div class="row" id="colors"></div>
+        <div class="row">
+          <button id="undoBtn" class="small">تراجع</button>
+          <button id="clearBtn" class="small">مسح الكل</button>
+        </div>
+      </div>
+      <label id="guessWrap" class="hidden">تخمينك (كلمة واحدة)
+        <input id="guessInput" maxlength="60" placeholder="مثال: قطة">
+      </label>
+      <button id="submitStep" class="primary">تم، أرسل</button>
+    </div>
+
+    <div class="row">
+      <button id="skipBtn" class="hidden">تخطَّ صاحب الدور (منقطع)</button>
+      <button id="claimHostBtn" class="hidden">استلم التنظيم (المنظّم غائب)</button>
+      <button id="leaveBtn" class="small">خروج</button>
+    </div>
+
+    <!-- الكشف -->
+    <div id="revealArea" class="hidden">
+      <h3>السلسلة كاملة</h3>
+      <p class="prompt" id="revealWord"></p>
+      <div id="chain"></div>
+      <p class="muted">اضغط «أضحك خطوة» تحت الخطوة التي أضحكتك أكثر.</p>
+      <p id="funniestText" class="status"></p>
+    </div>
+    <p id="roomError" class="error"></p>
+  </section>
+
+  <!-- تجربة هاتف واحد -->
+  <section id="demo" class="card hidden">
+    <h2>تجربة على هاتف واحد</h2>
+    <div id="demoSetup">
+      <label>أسماء اللاعبين (افصل بفاصلة، 3 على الأقل)
+        <input id="demoNames" placeholder="مالك، أحمد، سارة">
+      </label>
+      <label>فئة الكلمات
+        <select id="demoCategory"></select>
+      </label>
+      <button id="demoStart" class="primary">ابدأ</button>
+    </div>
+    <div id="demoPlay" class="hidden">
+      <p id="demoPass" class="status"></p>
+      <button id="demoShow" class="primary">أنا جاهز، أظهر دوري</button>
+      <div id="demoTurn" class="hidden">
+        <h3 id="demoPromptTitle"></h3>
+        <p id="demoPromptText" class="prompt"></p>
+        <img id="demoPromptDrawing" class="drawing hidden" alt="الرسم السابق">
+        <canvas id="demoCanvas" width="600" height="600" class="hidden"></canvas>
+        <label id="demoGuessWrap" class="hidden">تخمينك
+          <input id="demoGuess" maxlength="60">
+        </label>
+        <button id="demoSubmit" class="primary">تم</button>
+      </div>
+    </div>
+    <div id="demoReveal" class="hidden"></div>
+    <button id="demoBack" class="small">رجوع</button>
+    <p id="demoError" class="error"></p>
+  </section>
+</main>
+
+<script>
+/* سلسلة الرسم — منطق اللعبة النقي (يعمل في المتصفح وNode للاختبار) */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.DrawingChain = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var CATEGORIES = {
+    mixed: { label: 'مختلط', words: [] },
+    animals: { label: 'حيوانات', words: ['قطة','كلب','حصان','جمل','أسد','فيل','زرافة','قرد','أرنب','سمكة','طائر','بطة','دجاجة','بقرة','خروف','ثعلب','دب','سلحفاة','فراشة','نحلة','عنكبوت','ضفدع','بطريق','بومة','ذئب','نمر','حمار','ماعز','ديك','حوت'] },
+    home: { label: 'البيت والأثاث', words: ['بيت','كرسي','طاولة','سرير','باب','نافذة','ثلاجة','فرن','مصباح','ساعة','مرآة','سجادة','خزانة','أريكة','مفتاح','درج','حمام','مطبخ','تلفاز','هاتف','مروحة','وسادة','بطانية','مغسلة','كرسي','رف','ستارة','سلم','جرس','قفل'] },
+    transport: { label: 'وسائل النقل', words: ['سيارة','دراجة','طائرة','سفينة','قطار','حافلة','شاحنة','قارب','مروحية','دراجة','عربة','صاروخ','منطاد','جرار','إسعاف','شرطة','مطافئ','زورق','عجلة','سكوتر','مترو','ترام','يخت','غواصة','بالون','عربة','حصان','جمل','طائرة','سيارة'] },
+    food: { label: 'طعام وفاكهة', words: ['تفاحة','موزة','برتقالة','عنب','بطيخ','فراولة','ليمون','خبز','جبن','بيضة','حليب','قهوة','شاي','عسل','كيك','بيتزا','برجر','سمكة','دجاج','أرز','بطاطا','طماطم','خيار','جزر','بصل','ثوم','فلفل','تمر','زيتون','مكسرات'] },
+    nature: { label: 'طبيعة وأماكن', words: ['شجرة','زهرة','شمس','قمر','نجمة','غيمة','مطر','ثلج','بحر','نهر','جبل','صحراء','غابة','جزيرة','شلال','بركان','كهف','حديقة','شاطئ','وادي','بحيرة','سماء','قوس','رعد','برق','نار','حجر','رمل','ورقة','جسر'] },
+    daily: { label: 'أشياء يومية', words: ['كتاب','قلم','حقيبة','حذاء','قبعة','نظارة','ساعة','مظلة','فرشاة','صابون','منشفة','كوب','صحن','ملعقة','شوكة','سكين','مقص','خيط','زر','شمعة','بالون','كرة','دمية','دراجة','مفتاح','محفظة','مرآة','مشط','عطر','هدية'] }
+  };
+  // إزالة التكرار داخل كل فئة
+  Object.keys(CATEGORIES).forEach(function (k) {
+    CATEGORIES[k].words = Array.from(new Set(CATEGORIES[k].words));
+  });
+  CATEGORIES.mixed.words = Array.from(new Set([].concat(
+    CATEGORIES.animals.words, CATEGORIES.home.words, CATEGORIES.transport.words,
+    CATEGORIES.food.words, CATEGORIES.nature.words, CATEGORIES.daily.words)));
+
+  function categoryLabel(key) { return (CATEGORIES[key] || CATEGORIES.mixed).label; }
+
+  function pickWord(categoryKey, usedWords, rng) {
+    rng = rng || Math.random;
+    var pool = (CATEGORIES[categoryKey] || CATEGORIES.mixed).words.slice();
+    var used = new Set(usedWords || []);
+    var fresh = pool.filter(function (w) { return !used.has(w); });
+    if (!fresh.length) fresh = pool; // انتهت الفئة: تبدأ من جديد
+    return fresh[Math.floor(rng() * fresh.length)];
+  }
+
+  function makeRoomCode(rng) {
+    rng = rng || Math.random;
+    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', code = '';
+    for (var i = 0; i < 5; i++) code += chars[Math.floor(rng() * chars.length)];
+    return code;
+  }
+
+  function createRoom(opts) {
+    opts = opts || {};
+    return {
+      code: opts.code || makeRoomCode(opts.rng),
+      hostUid: opts.hostUid || null,
+      category: CATEGORIES[opts.category] ? opts.category : 'mixed',
+      timerSec: [0, 60, 90].indexOf(opts.timerSec) >= 0 ? opts.timerSec : 0,
+      status: 'lobby', // lobby | playing | reveal
+      round: 0,
+      starterIndex: 0,
+      currentStep: 0,
+      playerOrder: [],
+      players: {}, // uid -> {name,lastSeen,joinedAt}
+      steps: [],   // {index,uid,name,type:'drawing'|'guess'|'skipped',drawing?,text?}
+      secretWord: null, // في المحاكاة فقط؛ في Firebase يُحفظ منفصلاً عن خطوات الرسم
+      usedWords: [],
+      votes: {} // uid -> stepIndex
+    };
+  }
+
+  function addPlayer(state, uid, name, now) {
+    if (!uid) throw new Error('no_uid');
+    name = String(name || '').trim().slice(0, 24);
+    if (!name) throw new Error('no_name');
+    if (state.players[uid]) { // تحديث/رجوع بنفس الهوية: لا يتكرر
+      state.players[uid].name = name;
+      state.players[uid].lastSeen = now || Date.now();
+      return state;
+    }
+    if (state.status !== 'lobby') throw new Error('game_started');
+    if (state.playerOrder.length >= 12) throw new Error('room_full');
+    state.players[uid] = { name: name, joinedAt: now || Date.now(), lastSeen: now || Date.now() };
+    state.playerOrder.push(uid);
+    if (!state.hostUid) state.hostUid = uid;
+    return state;
+  }
+
+  function removePlayerLobby(state, uid) {
+    if (state.status !== 'lobby') throw new Error('game_started');
+    delete state.players[uid];
+    state.playerOrder = state.playerOrder.filter(function (u) { return u !== uid; });
+    if (state.hostUid === uid) state.hostUid = state.playerOrder[0] || null;
+    return state;
+  }
+
+  function totalSteps(state) { return state.playerOrder.length; }
+  function turnUid(state, stepIndex) {
+    var n = state.playerOrder.length;
+    if (!n) return null;
+    var i = (stepIndex === undefined ? state.currentStep : stepIndex);
+    return state.playerOrder[((state.starterIndex + i) % n + n) % n];
+  }
+  function turnType(stepIndex) { return stepIndex % 2 === 0 ? 'drawing' : 'guess'; }
+
+  function startRound(state, opts) {
+    opts = opts || {};
+    if (state.playerOrder.length < 3) throw new Error('need_3_players');
+    if (opts.category && CATEGORIES[opts.category]) state.category = opts.category;
+    if ([0, 60, 90].indexOf(opts.timerSec) >= 0) state.timerSec = opts.timerSec;
+    state.round += 1;
+    if (state.round > 1) state.starterIndex = (state.starterIndex + 1) % state.playerOrder.length;
+    state.currentStep = 0;
+    state.steps = [];
+    state.votes = {};
+    state.secretWord = opts.word || pickWord(state.category, state.usedWords, opts.rng);
+    state.status = 'playing';
+    return state;
+  }
+
+  // ما يراه صاحب الدور الحالي فقط
+  function promptFor(state, uid) {
+    if (state.status !== 'playing') return null;
+    if (turnUid(state) !== uid) return null;
+    var i = state.currentStep;
+    var base = { stepIndex: i, type: turnType(i), category: state.category, categoryLabel: categoryLabel(state.category) };
+    if (i === 0) { base.kind = 'word'; base.text = state.secretWord; return base; }
+    var prev = state.steps[i - 1];
+    if (!prev || prev.type === 'skipped') { base.kind = 'category_only'; base.text = base.categoryLabel; return base; }
+    if (prev.type === 'drawing') { base.kind = 'drawing'; base.drawing = prev.drawing; return base; }
+    base.kind = 'guess_text'; base.text = prev.text; return base;
+  }
+
+  function submitStep(state, uid, payload, now) {
+    payload = payload || {};
+    if (state.status !== 'playing') throw new Error('not_playing');
+    var i = state.currentStep;
+    if (i >= totalSteps(state)) throw new Error('round_done');
+    if (turnUid(state) !== uid) throw new Error('not_your_turn');
+    if (state.steps[i]) throw new Error('already_submitted'); // ضغطة مزدوجة/إعادة إرسال
+    var type = turnType(i);
+    var step = { index: i, uid: uid, name: (state.players[uid] || {}).name || '', type: type, at: now || Date.now() };
+    if (type === 'drawing') {
+      if (!payload.drawing || String(payload.drawing).length < 100) throw new Error('empty_drawing');
+      if (String(payload.drawing).length > 700000) throw new Error('drawing_too_big');
+      step.drawing = String(payload.drawing);
+    } else {
+      var text = String(payload.text || '').trim().slice(0, 60);
+      if (!text) throw new Error('empty_guess');
+      step.text = text;
+    }
+    state.steps[i] = step;
+    state.currentStep += 1;
+    if (state.currentStep >= totalSteps(state)) {
+      state.status = 'reveal';
+      if (state.secretWord && state.usedWords.indexOf(state.secretWord) < 0) state.usedWords.push(state.secretWord);
+    }
+    return state;
+  }
+
+  // المنظّم يتخطى صاحب دور منقطع حتى لا تعلق الجولة
+  function skipCurrent(state, byUid, now) {
+    if (state.status !== 'playing') throw new Error('not_playing');
+    if (byUid !== state.hostUid && byUid !== turnUid(state)) throw new Error('only_host_can_skip');
+    var i = state.currentStep, uid = turnUid(state);
+    if (state.steps[i]) throw new Error('already_submitted');
+    state.steps[i] = { index: i, uid: uid, name: (state.players[uid] || {}).name || '', type: 'skipped', at: now || Date.now() };
+    state.currentStep += 1;
+    if (state.currentStep >= totalSteps(state)) {
+      state.status = 'reveal';
+      if (state.secretWord && state.usedWords.indexOf(state.secretWord) < 0) state.usedWords.push(state.secretWord);
+    }
+    return state;
+  }
+
+  function vote(state, uid, stepIndex) {
+    if (state.status !== 'reveal') throw new Error('not_reveal');
+    if (!state.players[uid]) throw new Error('not_a_player');
+    if (!state.steps[stepIndex] || state.steps[stepIndex].type === 'skipped') throw new Error('bad_step');
+    state.votes[uid] = stepIndex;
+    return state;
+  }
+
+  function funniest(state) {
+    var counts = {};
+    Object.keys(state.votes).forEach(function (uid) {
+      var s = state.votes[uid]; counts[s] = (counts[s] || 0) + 1;
+    });
+    var best = null, bestCount = 0;
+    Object.keys(counts).forEach(function (s) {
+      if (counts[s] > bestCount) { bestCount = counts[s]; best = Number(s); }
+    });
+    return best === null ? null : { stepIndex: best, votes: bestCount, counts: counts };
+  }
+
+  function isOnline(player, now, windowMs) {
+    if (!player || !player.lastSeen) return false;
+    return (now || Date.now()) - player.lastSeen < (windowMs || 45000);
+  }
+  function canClaimHost(state, uid, now) {
+    if (!state.players[uid] || uid === state.hostUid) return false;
+    var host = state.players[state.hostUid];
+    return !isOnline(host, now, 60000);
+  }
+  function claimHost(state, uid, now) {
+    if (!canClaimHost(state, uid, now)) throw new Error('host_still_online');
+    state.hostUid = uid;
+    return state;
+  }
+
+  return {
+    CATEGORIES: CATEGORIES, categoryLabel: categoryLabel, pickWord: pickWord,
+    makeRoomCode: makeRoomCode, createRoom: createRoom, addPlayer: addPlayer,
+    removePlayerLobby: removePlayerLobby, totalSteps: totalSteps, turnUid: turnUid,
+    turnType: turnType, startRound: startRound, promptFor: promptFor,
+    submitStep: submitStep, skipCurrent: skipCurrent, vote: vote,
+    funniest: funniest, isOnline: isOnline, canClaimHost: canClaimHost, claimHost: claimHost
+  };
+});
+
+</script>
+<script>
+// إعدادات مشروع Firebase الخاص بلعبة سلسلة الرسم.
+// مالك يملأ هذا الملف بنفسه من Firebase Console (إعدادات تطبيق الويب)،
+// أو يلصق الإعدادات في شاشة الربط داخل اللعبة مرة واحدة.
+// هذه القيم تعرّف المشروع فقط وليست كلمة سر؛ الحماية من firestore.rules.
+// لا تضع هنا أبداً مفتاح حساب خدمة (service account) أو أي سر.
+window.MKK_FIREBASE_CONFIG = {"apiKey": "AIzaSyBjEAYwQKiJOVrZBOj_ohn0fRZXb2MljWw", "authDomain": "mkk-drawing-chain.firebaseapp.com", "projectId": "mkk-drawing-chain", "storageBucket": "mkk-drawing-chain.firebasestorage.app", "messagingSenderId": "445987627327", "appId": "1:445987627327:web:8aa9afc53c4629f5aff38a"};
+
+</script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {
+  getFirestore, doc, collection, getDoc, setDoc, updateDoc, deleteDoc,
+  onSnapshot, runTransaction, serverTimestamp, writeBatch, getDocs
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const G = window.DrawingChain;
+const $ = id => document.getElementById(id);
+const show = (id, on = true) => $(id).classList.toggle('hidden', !on);
+const ERRORS = {
+  need_3_players: 'تحتاج الجولة 3 لاعبين على الأقل.',
+  game_started: 'الجولة بدأت، انتظر الجولة التالية للانضمام.',
+  room_full: 'الغرفة ممتلئة (12 لاعباً).',
+  no_name: 'اكتب اسمك أولاً.',
+  not_your_turn: 'ليس دورك الآن.',
+  empty_drawing: 'ارسم شيئاً أولاً.',
+  empty_guess: 'اكتب تخمينك أولاً.',
+  'auth/operation-not-allowed': 'الدخول المجهول غير مفعّل في Firebase: Authentication ثم Sign-in method ثم Anonymous.',
+  'permission-denied': 'رفضت قواعد Firestore العملية. تأكد أنك نشرت firestore.rules كما هي.'
+};
+const friendly = e => ERRORS[e?.code] || ERRORS[e?.message] || ('حدث خطأ: ' + (e?.message || e));
+
+/* ---------- إعدادات Firebase ---------- */
+function configFromHash() {
+  const m = location.hash.match(/cfg=([A-Za-z0-9\-_]+)/);
+  if (!m) return null;
+  try {
+    const json = decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))));
+    return JSON.parse(json);
+  } catch { return null; }
+}
+function loadConfig() {
+  const fromHash = configFromHash();
+  if (fromHash?.apiKey) { localStorage.setItem('dc_config', JSON.stringify(fromHash)); return fromHash; }
+  try { const c = JSON.parse(localStorage.getItem('dc_config') || 'null'); if (c?.apiKey) return c; } catch {}
+  if (window.MKK_FIREBASE_CONFIG?.apiKey) return window.MKK_FIREBASE_CONFIG;
+  return null;
+}
+function parseConfigText(text) {
+  const get = k => (text.match(new RegExp(k + '\\s*[:=]\\s*["\']([^"\']+)["\']')) || [])[1];
+  const cfg = {};
+  for (const k of ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId']) {
+    const v = get(k); if (v) cfg[k] = v;
+  }
+  return cfg.apiKey && cfg.projectId ? cfg : null;
+}
+const config = loadConfig();
+
+/* ---------- لوحة الرسم ---------- */
+function makeCanvas(canvas) {
+  const ctx = canvas.getContext('2d');
+  let strokes = [], current = null, color = '#111111', width = 7;
+  function reset() {
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    strokes = []; current = null;
+  }
+  function redraw() {
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    for (const s of strokes) {
+      ctx.strokeStyle = s.color; ctx.lineWidth = s.width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      s.points.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+      if (s.points.length === 1) ctx.lineTo(s.points[0][0] + 0.1, s.points[0][1] + 0.1);
+      ctx.stroke();
+    }
+  }
+  function pos(e) {
+    const r = canvas.getBoundingClientRect();
+    return [(e.clientX - r.left) * canvas.width / r.width, (e.clientY - r.top) * canvas.height / r.height];
+  }
+  canvas.addEventListener('pointerdown', e => {
+    e.preventDefault(); canvas.setPointerCapture(e.pointerId);
+    current = { color, width, points: [pos(e)] }; strokes.push(current); redraw();
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!current) return; e.preventDefault();
+    current.points.push(pos(e)); redraw();
+  });
+  const end = () => { current = null; };
+  canvas.addEventListener('pointerup', end);
+  canvas.addEventListener('pointercancel', end);
+  reset();
+  return {
+    reset, redraw,
+    undo() { strokes.pop(); redraw(); },
+    setColor(c, w) { color = c; width = w || 7; },
+    hasDrawing: () => strokes.length > 0,
+    export: () => canvas.toDataURL('image/jpeg', 0.72)
+  };
+}
+const COLORS = ['#111111', '#e03131', '#1971c2', '#2f9e44', '#f08c00', '#7048e8', '#e64980', '#ffffff'];
+function buildColors(pad) {
+  const wrap = $('colors'); wrap.innerHTML = '';
+  COLORS.forEach((c, i) => {
+    const b = document.createElement('button');
+    b.className = 'colorBtn' + (i === 0 ? ' sel' : '');
+    b.style.background = c; b.title = c === '#ffffff' ? 'ممحاة' : c;
+    b.onclick = () => {
+      wrap.querySelectorAll('.colorBtn').forEach(x => x.classList.remove('sel'));
+      b.classList.add('sel');
+      pad.setColor(c, c === '#ffffff' ? 34 : 7);
+    };
+    wrap.appendChild(b);
+  });
+}
+function fillCategories(select) {
+  select.innerHTML = '';
+  for (const [key, cat] of Object.entries(G.CATEGORIES)) {
+    const o = document.createElement('option');
+    o.value = key; o.textContent = cat.label + (cat.words.length ? ' — مثال: ' + cat.words.slice(0, 3).join('، ') : '');
+    select.appendChild(o);
+  }
+}
+['categorySelect', 'roomCategory', 'demoCategory'].forEach(id => fillCategories($(id)));
+
+/* ---------- حالة اللعبة الجماعية ---------- */
+let db = null, auth = null, uid = null;
+let roomCode = null, room = null, players = {}, votes = {}, revealSteps = null, secretWord = null;
+let unsubs = [], heartbeat = null, timerInt = null, submitting = false, promptStepLoaded = -1;
+const pad = makeCanvas($('canvas'));
+buildColors(pad);
+$('undoBtn').onclick = () => pad.undo();
+$('clearBtn').onclick = () => pad.reset();
+
+const roomRef = () => doc(db, 'rooms', roomCode);
+const playerRef = u => doc(db, 'rooms', roomCode, 'players', u);
+const myName = () => $('nameInput').value.trim().slice(0, 24);
+
+async function initFirebase() {
+  const app = initializeApp(config);
+  auth = getAuth(app); db = getFirestore(app);
+  await new Promise((resolve, reject) => {
+    onAuthStateChanged(auth, async user => {
+      try {
+        if (!user) { await signInAnonymously(auth); return; }
+        uid = user.uid; resolve();
+      } catch (e) { reject(e); }
+    });
+  });
+}
+
+function stateFromRoom() {
+  // حالة منطقية من مستند الغرفة لاستعمال دوال game-logic في الواجهة
+  return {
+    code: roomCode, hostUid: room.hostUid, category: room.category, timerSec: room.timerSec,
+    status: room.status, round: room.round, starterIndex: room.starterIndex,
+    currentStep: room.currentStep, playerOrder: room.playerOrder.slice(),
+    players: Object.fromEntries(Object.entries(players).map(([u, p]) => [u, {
+      name: p.name, lastSeen: p.lastSeen?.toMillis ? p.lastSeen.toMillis() : (p.lastSeen || 0)
+    }])),
+    steps: revealSteps || [], secretWord, usedWords: room.usedWords || [], votes
+  };
+}
+
+async function createRoom() {
+  if (!myName()) throw new Error('no_name');
+  for (let attempt = 0; attempt < 5; attempt++) {
+    roomCode = G.makeRoomCode();
+    const ref = roomRef();
+    if ((await getDoc(ref)).exists()) continue;
+    await setDoc(ref, {
+      hostUid: uid, category: $('categorySelect').value,
+      timerSec: Number($('timerSelect').value), status: 'lobby', round: 0,
+      starterIndex: 0, currentStep: 0, playerOrder: [uid], usedWords: [],
+      createdAt: serverTimestamp()
+    });
+    await setDoc(playerRef(uid), { name: myName(), joinedAt: serverTimestamp(), lastSeen: serverTimestamp() });
+    return enterRoom();
+  }
+  throw new Error('تعذّر إنشاء رمز غرفة، حاول ثانية.');
+}
+
+async function joinRoom(code) {
+  if (!myName()) throw new Error('no_name');
+  roomCode = code.trim().toUpperCase();
+  const snap = await getDoc(roomRef());
+  if (!snap.exists()) throw new Error('لا توجد غرفة بهذا الرمز.');
+  const data = snap.data();
+  if (!data.playerOrder.includes(uid)) {
+    if (data.status !== 'lobby') throw new Error('game_started');
+    if (data.playerOrder.length >= 12) throw new Error('room_full');
+    await setDoc(playerRef(uid), { name: myName(), joinedAt: serverTimestamp(), lastSeen: serverTimestamp() });
+    await runTransaction(db, async tx => {
+      const s = await tx.get(roomRef());
+      const order = s.data().playerOrder;
+      if (order.includes(uid)) return;
+      if (s.data().status !== 'lobby') throw new Error('game_started');
+      tx.update(roomRef(), { playerOrder: [...order, uid] });
+    });
+  } else {
+    await setDoc(playerRef(uid), { name: myName(), lastSeen: serverTimestamp() }, { merge: true });
+  }
+  enterRoom();
+}
+
+function enterRoom() {
+  localStorage.setItem('dc_room', roomCode);
+  localStorage.setItem('dc_name', myName());
+  show('home', false); show('setup', false); show('demo', false); show('room', true);
+  $('roomCode').textContent = roomCode;
+  unsubs.forEach(u => u()); unsubs = [];
+  promptStepLoaded = -1; revealSteps = null; secretWord = null;
+  unsubs.push(onSnapshot(roomRef(), snap => {
+    if (!snap.exists()) { $('roomError').textContent = 'حُذفت الغرفة.'; return; }
+    room = snap.data(); render();
+  }, e => $('roomError').textContent = friendly(e)));
+  unsubs.push(onSnapshot(collection(db, 'rooms', roomCode, 'players'), snap => {
+    players = {}; snap.forEach(d => players[d.id] = d.data()); render();
+  }));
+  unsubs.push(onSnapshot(collection(db, 'rooms', roomCode, 'votes'), snap => {
+    votes = {}; snap.forEach(d => votes[d.id] = d.data().stepIndex); render();
+  }, () => {}));
+  clearInterval(heartbeat);
+  const beat = () => updateDoc(playerRef(uid), { lastSeen: serverTimestamp() }).catch(() => {});
+  beat(); heartbeat = setInterval(beat, 15000);
+}
+
+async function loadReveal() {
+  const [stepsSnap, secretSnap] = await Promise.all([
+    getDocs(collection(db, 'rooms', roomCode, 'steps')),
+    getDoc(doc(db, 'rooms', roomCode, 'secrets', 'word'))
+  ]);
+  revealSteps = [];
+  stepsSnap.forEach(d => revealSteps[Number(d.id)] = d.data());
+  secretWord = secretSnap.exists() ? secretSnap.data().word : null;
+  // المنظّم يثبّت الكلمة في المستعملة حتى لا تتكرر في الجولات التالية
+  if (room.hostUid === uid && secretWord && !(room.usedWords || []).includes(secretWord)) {
+    updateDoc(roomRef(), { usedWords: [...(room.usedWords || []), secretWord] }).catch(() => {});
+  }
+  render();
+}
+
+async function prepareMyTurn(state) {
+  const i = room.currentStep;
+  if (promptStepLoaded === i) return;
+  promptStepLoaded = i;
+  pad.reset(); $('guessInput').value = '';
+  if (i === 0) {
+    // الراسم الأول: الكلمة تُختار على هاتفه وتُحفظ منفصلة عن الرسم
+    const secretRef = doc(db, 'rooms', roomCode, 'secrets', 'word');
+    const existing = await getDoc(secretRef).catch(() => null);
+    if (existing?.exists()) secretWord = existing.data().word;
+    else {
+      secretWord = G.pickWord(room.category, room.usedWords || []);
+      await setDoc(secretRef, { word: secretWord, round: room.round });
+    }
+  } else {
+    const prev = await getDoc(doc(db, 'rooms', roomCode, 'steps', String(i - 1)));
+    state.steps[i - 1] = prev.exists() ? prev.data() : { type: 'skipped' };
+    state.secretWord = secretWord;
+    var prompt = G.promptFor(state, uid);
+    if (prompt?.kind === 'drawing') { $('promptDrawing').src = prompt.drawing; show('promptDrawing', true); }
+  }
+  renderTurn(state);
+  startTimer();
+}
+
+function renderTurn(state) {
+  const i = room.currentStep, type = G.turnType(i);
+  const label = G.categoryLabel(room.category);
+  show('turnArea', true);
+  show('promptDrawing', type === 'guess' && $('promptDrawing').src.startsWith('data:'));
+  if (type === 'drawing') {
+    $('promptTitle').textContent = i === 0 ? 'ارسم هذه الكلمة' : 'ارسم هذا التخمين';
+    $('promptText').textContent = i === 0 ? (secretWord || '…') : ($('promptText').dataset.guess || '');
+    if (i > 0 && state.steps[i - 1]?.text) $('promptText').textContent = state.steps[i - 1].text;
+    show('drawTools', true); show('guessWrap', false); show('promptDrawing', false);
+  } else {
+    $('promptTitle').textContent = 'ما هذا الرسم؟ الفئة: ' + label;
+    $('promptText').textContent = '';
+    show('drawTools', false); show('guessWrap', true);
+  }
+}
+
+function startTimer() {
+  clearInterval(timerInt); show('timerText', false);
+  if (!room.timerSec) return;
+  let left = room.timerSec;
+  show('timerText', true); $('timerText').textContent = left;
+  timerInt = setInterval(() => {
+    left--; $('timerText').textContent = Math.max(left, 0);
+    if (left <= 0) { clearInterval(timerInt); submitCurrent(true).catch(() => {}); }
+  }, 1000);
+}
+
+async function submitCurrent(auto) {
+  if (submitting || !room || room.status !== 'playing') return;
+  const state = stateFromRoom();
+  if (G.turnUid(state) !== uid) return;
+  const i = room.currentStep, type = G.turnType(i);
+  const step = { index: i, uid, name: players[uid]?.name || myName(), type, at: Date.now() };
+  if (type === 'drawing') {
+    if (!pad.hasDrawing() && !auto) throw new Error('empty_drawing');
+    step.drawing = pad.export();
+  } else {
+    step.text = $('guessInput').value.trim().slice(0, 60) || (auto ? G.categoryLabel(room.category) : '');
+    if (!step.text) throw new Error('empty_guess');
+  }
+  submitting = true; $('submitStep').disabled = true;
+  try {
+    await runTransaction(db, async tx => {
+      const snap = await tx.get(roomRef());
+      const r = snap.data();
+      if (r.status !== 'playing' || r.currentStep !== i) throw new Error('not_your_turn');
+      tx.set(doc(db, 'rooms', roomCode, 'steps', String(i)), step);
+      const next = i + 1;
+      tx.update(roomRef(), { currentStep: next, status: next >= r.playerOrder.length ? 'reveal' : 'playing' });
+    });
+    clearInterval(timerInt);
+  } finally { submitting = false; $('submitStep').disabled = false; }
+}
+
+async function hostStartRound() {
+  const state = stateFromRoom();
+  if (state.playerOrder.length < 3) throw new Error('need_3_players');
+  // تنظيف الجولة السابقة أولاً (القواعد تسمح للمنظّم في حالة الانتظار)
+  await updateDoc(roomRef(), { status: 'lobby' });
+  const batch = writeBatch(db);
+  for (const sub of ['steps', 'votes', 'secrets']) {
+    const snap = await getDocs(collection(db, 'rooms', roomCode, sub));
+    snap.forEach(d => batch.delete(d.ref));
+  }
+  await batch.commit();
+  revealSteps = null; secretWord = null; promptStepLoaded = -1;
+  const starterIndex = room.round === 0 ? room.starterIndex
+    : (room.starterIndex + 1) % room.playerOrder.length;
+  await updateDoc(roomRef(), {
+    category: $('roomCategory').value, timerSec: Number($('roomTimer').value),
+    round: room.round + 1, starterIndex, currentStep: 0, status: 'playing'
+  });
+}
+
+async function hostSkip() {
+  const i = room.currentStep, state = stateFromRoom(), target = G.turnUid(state);
+  await runTransaction(db, async tx => {
+    const snap = await tx.get(roomRef()); const r = snap.data();
+    if (r.status !== 'playing' || r.currentStep !== i) return;
+    tx.set(doc(db, 'rooms', roomCode, 'steps', String(i)),
+      { index: i, uid: target, name: players[target]?.name || '', type: 'skipped', at: Date.now() });
+    const next = i + 1;
+    tx.update(roomRef(), { currentStep: next, status: next >= r.playerOrder.length ? 'reveal' : 'playing' });
+  });
+}
+
+function render() {
+  if (!room) return;
+  const state = stateFromRoom();
+  const now = Date.now();
+  $('roomMeta').textContent = 'الفئة: ' + G.categoryLabel(room.category) +
+    ' · الجولة ' + Math.max(room.round, 1) + ' · كل لاعب على هاتفه';
+  $('playersList').innerHTML = room.playerOrder.map(u => {
+    const p = players[u] || {};
+    const online = G.isOnline(state.players[u], now);
+    const turn = room.status === 'playing' && G.turnUid(state) === u;
+    return '<li><span><span class="dot' + (online ? ' on' : '') + '"></span>' +
+      escapeHtml(p.name || 'لاعب') + (u === room.hostUid ? ' 👑' : '') + (u === uid ? ' (أنت)' : '') +
+      '</span><span>' + (turn ? '✏️ دوره الآن' : online ? 'متصل' : 'غائب') + '</span></li>';
+  }).join('');
+  const isHost = room.hostUid === uid;
+  show('hostControls', isHost && room.status !== 'playing');
+  if (isHost && room.status !== 'playing') {
+    $('roomCategory').value = room.category; $('roomTimer').value = String(room.timerSec || 0);
+    $('startRound').textContent = room.status === 'reveal' ? 'جولة جديدة' : 'ابدأ الجولة';
+  }
+  show('claimHostBtn', G.canClaimHost(state, uid, now));
+  show('skipBtn', isHost && room.status === 'playing' && G.turnUid(state) !== uid);
+
+  if (room.status === 'lobby') {
+    show('turnArea', false); show('revealArea', false);
+    $('statusText').textContent = room.playerOrder.length < 3
+      ? 'بانتظار اللاعبين… شارك رمز الغرفة أو رابط الدعوة (3 على الأقل).'
+      : isHost ? 'الجميع جاهز؟ اختر الفئة واضغط «ابدأ الجولة».' : 'بانتظار المنظّم ليبدأ الجولة…';
+  } else if (room.status === 'playing') {
+    show('revealArea', false);
+    const turn = G.turnUid(state);
+    if (turn === uid) {
+      $('statusText').textContent = 'دورك الآن!';
+      prepareMyTurn(state).catch(e => {
+        $('roomError').textContent = friendly(e);
+        setTimeout(() => { promptStepLoaded = -1; render(); }, 3000); // إعادة محاولة بعد انقطاع عابر
+      });
+    } else {
+      show('turnArea', false); clearInterval(timerInt); show('timerText', false);
+      promptStepLoaded = -1;
+      $('statusText').textContent = 'الدور على ' + (players[turn]?.name || 'لاعب') +
+        (G.turnType(room.currentStep) === 'drawing' ? ' ليرسم…' : ' ليخمّن…');
+    }
+  } else if (room.status === 'reveal') {
+    show('turnArea', false); clearInterval(timerInt); show('timerText', false);
+    $('statusText').textContent = 'انتهت الجولة! هذه هي السلسلة:';
+    if (!revealSteps) loadReveal().catch(e => $('roomError').textContent = friendly(e));
+    else renderReveal(state);
+  }
+}
+
+function renderReveal(state) {
+  show('revealArea', true);
+  $('revealWord').textContent = secretWord ? 'الكلمة الأصلية: ' + secretWord : '';
+  const fun = G.funniest({ ...state, steps: revealSteps, votes });
+  $('chain').innerHTML = revealSteps.map((s, i) => {
+    if (!s) return '';
+    const body = s.type === 'drawing' ? '<img class="drawing" src="' + s.drawing + '" alt="رسم">'
+      : s.type === 'guess' ? '<div class="guess">«' + escapeHtml(s.text) + '»</div>'
+      : '<div class="guess muted">تم تخطي هذا الدور</div>';
+    const voteBtn = s.type !== 'skipped'
+      ? '<button class="voteBtn" data-vote="' + i + '">😂 أضحك خطوة' +
+        (votes[uid] === i ? ' ✓ صوتك' : '') + '</button>' : '';
+    return '<div class="chainStep' + (fun?.stepIndex === i ? ' winner' : '') + '">' +
+      '<div class="who">' + (i + 1) + '. ' + escapeHtml(s.name || '') +
+      (s.type === 'drawing' ? ' رسم' : s.type === 'guess' ? ' خمّن' : '') + '</div>' + body + voteBtn + '</div>';
+  }).join('');
+  $('chain').querySelectorAll('[data-vote]').forEach(b => b.onclick = async () => {
+    await setDoc(doc(db, 'rooms', roomCode, 'votes', uid), { stepIndex: Number(b.dataset.vote) });
+  });
+  $('funniestText').textContent = fun
+    ? '🏆 أضحك خطوة: رقم ' + (fun.stepIndex + 1) + ' (' + fun.votes + ' صوت)' : '';
+}
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/* ---------- تجربة هاتف واحد ---------- */
+let demo = null; const demoPad = makeCanvas($('demoCanvas'));
+function demoNext() {
+  const s = demo;
+  if (s.status === 'reveal') {
+    show('demoPlay', false); show('demoReveal', true);
+    $('demoReveal').innerHTML = '<h3>السلسلة كاملة</h3><p class="prompt">الكلمة الأصلية: ' +
+      escapeHtml(s.secretWord) + '</p>' + s.steps.map((st, i) =>
+        '<div class="chainStep"><div class="who">' + (i + 1) + '. ' + escapeHtml(st.name) + '</div>' +
+        (st.type === 'drawing' ? '<img class="drawing" src="' + st.drawing + '">'
+          : '<div class="guess">«' + escapeHtml(st.text) + '»</div>') + '</div>').join('');
+    return;
+  }
+  const uidNow = G.turnUid(s);
+  show('demoPlay', true); show('demoTurn', false); show('demoShow', true);
+  $('demoPass').textContent = 'مرّر الهاتف إلى ' + s.players[uidNow].name;
+}
+$('demoStart').onclick = () => {
+  try {
+    const names = $('demoNames').value.split(/[،,]/).map(x => x.trim()).filter(Boolean);
+    if (names.length < 3) throw new Error('need_3_players');
+    demo = G.createRoom({ hostUid: 'd1', category: $('demoCategory').value });
+    names.forEach((n, i) => G.addPlayer(demo, 'd' + (i + 1), n));
+    G.startRound(demo);
+    show('demoSetup', false); show('demoReveal', false); demoNext();
+  } catch (e) { $('demoError').textContent = friendly(e); }
+};
+$('demoShow').onclick = () => {
+  const s = demo, uidNow = G.turnUid(s), prompt = G.promptFor(s, uidNow);
+  show('demoShow', false); show('demoTurn', true);
+  demoPad.reset(); $('demoGuess').value = '';
+  const drawing = prompt.type === 'drawing';
+  $('demoPromptTitle').textContent = drawing
+    ? (prompt.kind === 'word' ? 'ارسم هذه الكلمة' : 'ارسم هذا التخمين')
+    : 'ما هذا الرسم؟ الفئة: ' + prompt.categoryLabel;
+  $('demoPromptText').textContent = drawing ? prompt.text : '';
+  show('demoCanvas', drawing); show('demoGuessWrap', !drawing);
+  show('demoPromptDrawing', prompt.kind === 'drawing');
+  if (prompt.kind === 'drawing') $('demoPromptDrawing').src = prompt.drawing;
+};
+$('demoSubmit').onclick = () => {
+  try {
+    const s = demo, uidNow = G.turnUid(s);
+    G.submitStep(s, uidNow, G.turnType(s.currentStep) === 'drawing'
+      ? { drawing: demoPad.hasDrawing() ? demoPad.export() : '' }
+      : { text: $('demoGuess').value });
+    demoNext();
+  } catch (e) { $('demoError').textContent = friendly(e); }
+};
+function openDemo() { show('setup', false); show('home', false); show('room', false); show('demo', true); }
+$('demoBtn1').onclick = openDemo;
+$('demoBtn2').onclick = openDemo;
+$('demoBack').onclick = () => location.reload();
+
+/* ---------- ربط الأزرار والبدء ---------- */
+$('saveConfig').onclick = () => {
+  const cfg = parseConfigText($('configInput').value);
+  if (!cfg) { alert('لم أجد apiKey وprojectId في النص. الصق إعدادات تطبيق الويب كاملة.'); return; }
+  localStorage.setItem('dc_config', JSON.stringify(cfg));
+  location.reload();
+};
+$('createRoom').onclick = () => createRoom().catch(e => $('homeError').textContent = friendly(e));
+$('joinRoom').onclick = () => joinRoom($('joinCode').value).catch(e => $('homeError').textContent = friendly(e));
+$('startRound').onclick = () => hostStartRound().catch(e => $('roomError').textContent = friendly(e));
+$('submitStep').onclick = () => submitCurrent(false).catch(e => $('roomError').textContent = friendly(e));
+$('skipBtn').onclick = () => hostSkip().catch(e => $('roomError').textContent = friendly(e));
+$('claimHostBtn').onclick = () => updateDoc(roomRef(), { hostUid: uid }).catch(e => $('roomError').textContent = friendly(e));
+$('copyInvite').onclick = async () => {
+  const cfg64 = btoa(unescape(encodeURIComponent(JSON.stringify(config))))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const link = location.origin + location.pathname + '?room=' + roomCode + '#cfg=' + cfg64;
+  try { await navigator.clipboard.writeText(link); $('copyInvite').textContent = 'تم النسخ ✓'; }
+  catch { prompt('انسخ رابط الدعوة:', link); }
+};
+$('leaveBtn').onclick = async () => {
+  clearInterval(heartbeat); unsubs.forEach(u => u());
+  localStorage.removeItem('dc_room');
+  location.href = location.pathname;
+};
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && roomCode && uid) updateDoc(playerRef(uid), { lastSeen: serverTimestamp() }).catch(() => {});
+});
+
+(async function boot() {
+  $('nameInput').value = localStorage.getItem('dc_name') || '';
+  const params = new URLSearchParams(location.search);
+  if (params.get('room')) $('joinCode').value = params.get('room').toUpperCase();
+  if (!config) { show('setup', true); return; }
+  try {
+    await initFirebase();
+    show('home', true);
+    // رجوع بعد تحديث الصفحة: نفس الهوية ونفس الغرفة
+    const savedRoom = params.get('room')?.toUpperCase() || localStorage.getItem('dc_room');
+    if (savedRoom && $('nameInput').value) {
+      const snap = await getDoc(doc(db, 'rooms', savedRoom));
+      if (snap.exists() && snap.data().playerOrder.includes(uid)) {
+        roomCode = savedRoom; enterRoom();
+      }
+    }
+  } catch (e) {
+    show('setup', true);
+    $('setup').insertAdjacentHTML('beforeend', '<p class="error">' + escapeHtml(friendly(e)) + '</p>');
+  }
+})();
+
+</script>
+</body>
+</html>
